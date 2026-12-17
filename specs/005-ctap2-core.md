@@ -157,6 +157,6 @@ Check a box only in the change that implements that task. One change implements 
 - [x] 005.3 Master key and AAGUID provisioning — on first boot generate and persist `master_key`, `aaguid`, and `sign_count`; locked by `test_provision_persists_aaguid` (fake flash) and `make build`.
 - [x] 005.4 GetInfo — implement CTAP2 dispatch for `0x04` and wire CTAPHID CBOR; locked by `test_cbor_getinfo_roundtrip` and hardware `fido2-token -I` (mid-spec checkpoint).
 - [x] 005.5 Credential derivation — implement non-resident credential ID layout and HMAC key derivation; locked by `test_cred_derive_deterministic`.
-- [ ] 005.6 MakeCredential non-resident — implement `0x01` with UP, packed self-attestation, rk rejected; locked by `test_make_credential_reject_rk` and hardware `fido2-cred`.
+- [x] 005.6 MakeCredential non-resident — implement `0x01` with UP, packed self-attestation, rk rejected; locked by `test_make_credential_reject_rk` and hardware `fido2-cred`.
 - [ ] 005.7 GetAssertion — implement `0x02` with allowList, global `sign_count`, UP, and signature; locked by hardware `fido2-assert` and `make quality`.
 - [ ] 005.8 Milestone 3 demo notes — add `demos/milestone3_ctap2.md` listing `fido2-token -I`, `fido2-cred`, and `fido2-assert` commands; locked by file presence matching Acceptance.

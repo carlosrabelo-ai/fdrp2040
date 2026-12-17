@@ -12,6 +12,7 @@ static int s_stable;
 static int s_candidate;
 static uint32_t s_candidate_since_ms;
 static int s_debounce_inited;
+static up_poll_fn s_poll;
 
 uint32_t up_millis_since_boot(void)
 {
@@ -89,6 +90,11 @@ bool up_button_is_pressed(void)
     return s_stable != 0;
 }
 
+void up_set_poll_function(up_poll_fn fn)
+{
+    s_poll = fn;
+}
+
 bool up_wait_for_present(uint32_t timeout_ms)
 {
     uint32_t start = up_millis_since_boot();
@@ -99,6 +105,9 @@ bool up_wait_for_present(uint32_t timeout_ms)
         }
         if (timeout_ms != 0u && (up_millis_since_boot() - start) >= timeout_ms) {
             return false;
+        }
+        if (s_poll != NULL) {
+            s_poll();
         }
         tight_loop_contents();
     }

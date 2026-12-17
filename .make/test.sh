@@ -34,6 +34,7 @@ mapfile -t HOST_C_SRCS < <(
 		find "$SRC_DIR/ctap2" -maxdepth 1 -name '*.c' -print
 		find "$SRC_DIR/cred" -maxdepth 1 -name '*.c' -print
 		echo "$TEST_DIR/flash_kv_fake.c"
+		echo "$TEST_DIR/user_presence_fake.c"
 	} | LC_ALL=C sort
 )
 

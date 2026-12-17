@@ -107,6 +107,13 @@ static void boot_provision(void)
     }
 }
 
+static void up_usb_poll(void)
+{
+    tud_task();
+    ctaphid_usb_flush();
+    ctaphid_task();
+}
+
 int main(void)
 {
     up_init();
@@ -125,11 +132,10 @@ int main(void)
     ctaphid_set_send_function(ctaphid_usb_send);
     ctaphid_set_millis_function(pico_millis);
     ctaphid_set_wink_function(ctaphid_wink_bridge);
+    up_set_poll_function(up_usb_poll);
 
     for (;;) {
-        tud_task();
-        ctaphid_usb_flush();
-        ctaphid_task();
+        up_usb_poll();
         (void)up_button_is_pressed(); /* advance debounce while idle */
     }
 }

@@ -33,9 +33,16 @@ void cbor_encoder_close_array(cbor_encoder_t *enc);
 void cbor_encoder_open_map_in_map(cbor_encoder_t *enc, int64_t label);
 void cbor_encoder_add_text(cbor_encoder_t *enc, const char *text);
 void cbor_encoder_add_uint(cbor_encoder_t *enc, uint64_t value);
+void cbor_encoder_add_int(cbor_encoder_t *enc, int64_t value);
 void cbor_encoder_add_uint_to_map(cbor_encoder_t *enc, int64_t label, uint64_t value);
+void cbor_encoder_add_int_to_map(cbor_encoder_t *enc, int64_t label, int64_t value);
+void cbor_encoder_add_int_to_map_sz(cbor_encoder_t *enc, const char *label, int64_t value);
+void cbor_encoder_add_text_to_map(cbor_encoder_t *enc, int64_t label, const char *text);
+void cbor_encoder_add_text_to_map_sz(cbor_encoder_t *enc, const char *label, const char *text);
 void cbor_encoder_add_bytes_to_map(cbor_encoder_t *enc, int64_t label, const uint8_t *bytes,
                                    size_t len);
+void cbor_encoder_add_bytes_to_map_sz(cbor_encoder_t *enc, const char *label, const uint8_t *bytes,
+                                      size_t len);
 void cbor_encoder_add_bool_to_map_sz(cbor_encoder_t *enc, const char *label, bool value);
 int cbor_encoder_finish(cbor_encoder_t *enc, size_t *out_len);
 

@@ -52,9 +52,34 @@ void cbor_encoder_add_uint(cbor_encoder_t *enc, uint64_t value)
     QCBOREncode_AddUInt64(&enc->ctx, value);
 }
 
+void cbor_encoder_add_int(cbor_encoder_t *enc, int64_t value)
+{
+    QCBOREncode_AddInt64(&enc->ctx, value);
+}
+
 void cbor_encoder_add_uint_to_map(cbor_encoder_t *enc, int64_t label, uint64_t value)
 {
     QCBOREncode_AddUInt64ToMapN(&enc->ctx, label, value);
+}
+
+void cbor_encoder_add_int_to_map(cbor_encoder_t *enc, int64_t label, int64_t value)
+{
+    QCBOREncode_AddInt64ToMapN(&enc->ctx, label, value);
+}
+
+void cbor_encoder_add_int_to_map_sz(cbor_encoder_t *enc, const char *label, int64_t value)
+{
+    QCBOREncode_AddInt64ToMapSZ(&enc->ctx, label, value);
+}
+
+void cbor_encoder_add_text_to_map(cbor_encoder_t *enc, int64_t label, const char *text)
+{
+    QCBOREncode_AddTextToMapN(&enc->ctx, label, UsefulBuf_FromSZ(text));
+}
+
+void cbor_encoder_add_text_to_map_sz(cbor_encoder_t *enc, const char *label, const char *text)
+{
+    QCBOREncode_AddTextToMapSZ(&enc->ctx, label, UsefulBuf_FromSZ(text));
 }
 
 void cbor_encoder_add_bytes_to_map(cbor_encoder_t *enc, int64_t label, const uint8_t *bytes,
@@ -62,6 +87,13 @@ void cbor_encoder_add_bytes_to_map(cbor_encoder_t *enc, int64_t label, const uin
 {
     UsefulBufC b = {bytes, len};
     QCBOREncode_AddBytesToMapN(&enc->ctx, label, b);
+}
+
+void cbor_encoder_add_bytes_to_map_sz(cbor_encoder_t *enc, const char *label, const uint8_t *bytes,
+                                      size_t len)
+{
+    UsefulBufC b = {bytes, len};
+    QCBOREncode_AddBytesToMapSZ(&enc->ctx, label, b);
 }
 
 void cbor_encoder_add_bool_to_map_sz(cbor_encoder_t *enc, const char *label, bool value)
