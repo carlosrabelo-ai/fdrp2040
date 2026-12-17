@@ -39,6 +39,7 @@ target_include_directories(fdrp2040 PRIVATE
 target_link_libraries(fdrp2040
     pico_stdlib
     pico_unique_id
+    pico_rand
     hardware_flash
     tinyusb_device
 )

@@ -1,7 +1,9 @@
 #include "ctaphid/ctaphid.h"
+#include "flash/flash_kv.h"
 
 #include <string.h>
 
+#include "pico/rand.h"
 #include "pico/stdlib.h"
 #include "tusb.h"
 
@@ -54,18 +56,67 @@ static void board_wink_stub(void)
     gpio_put(PICO_DEFAULT_LED_PIN, led_on ? 1 : 0);
 }
 
+static void led_fail_blink_forever(void)
+{
+    for (;;) {
+        gpio_put(PICO_DEFAULT_LED_PIN, 1);
+        sleep_ms(500);
+        gpio_put(PICO_DEFAULT_LED_PIN, 0);
+        sleep_ms(500);
+    }
+}
+
+static void led_pass_double_blink(void)
+{
+    for (int i = 0; i < 2; i++) {
+        gpio_put(PICO_DEFAULT_LED_PIN, 1);
+        sleep_ms(100);
+        gpio_put(PICO_DEFAULT_LED_PIN, 0);
+        sleep_ms(100);
+    }
+}
+
+/*
+ * Flash + RNG boot self-test (Milestone 2). Uses pico/rand until crypto_hal
+ * provides crypto_init/crypto_random in a later task.
+ */
+static void boot_self_test(void)
+{
+    flash_kv_init();
+
+    uint32_t nonce = get_rand_32();
+    uint8_t nonce_bytes[4];
+    memcpy(nonce_bytes, &nonce, sizeof(nonce_bytes));
+
+    if (flash_kv_set("selftest", nonce_bytes, sizeof(nonce_bytes)) != FLASH_KV_OK) {
+        led_fail_blink_forever();
+    }
+
+    uint8_t got[4];
+    size_t got_len = sizeof(got);
+    if (flash_kv_get("selftest", got, &got_len) != FLASH_KV_OK || got_len != sizeof(got) ||
+        memcmp(got, nonce_bytes, sizeof(got)) != 0) {
+        led_fail_blink_forever();
+    }
+
+    (void)flash_kv_delete("selftest");
+    led_pass_double_blink();
+}
+
 int main(void)
 {
+    gpio_init(PICO_DEFAULT_LED_PIN);
+    gpio_set_dir(PICO_DEFAULT_LED_PIN, GPIO_OUT);
+    gpio_put(PICO_DEFAULT_LED_PIN, 0);
+
+    boot_self_test();
+
     /* Production path: HID-only TinyUSB device (no CDC stdio). */
     tusb_rhport_init_t const dev_init = {
         .role = TUSB_ROLE_DEVICE,
         .speed = TUSB_SPEED_AUTO,
     };
     tusb_init(BOARD_TUD_RHPORT, &dev_init);
-
-    gpio_init(PICO_DEFAULT_LED_PIN);
-    gpio_set_dir(PICO_DEFAULT_LED_PIN, GPIO_OUT);
-    gpio_put(PICO_DEFAULT_LED_PIN, 0);
 
     ctaphid_init();
     ctaphid_set_send_function(ctaphid_usb_send);
