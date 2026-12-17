@@ -90,7 +90,7 @@ Check a box only in the change that implements that task. One change implements 
 - [x] 001.1 License — add root `LICENSE` (default MIT unless otherwise chosen); locked by file presence.
 - [x] 001.2 README stubs — add root `README.md` and `README-PT.md` stubs (name, purpose, build pointer); locked by stub content review.
 - [x] 001.3 Gitignore — add root `.gitignore` covering `build/`, `bin/`, editor/OS, and Pico SDK cache paths; locked by path review.
-- [ ] 001.4 Makefile skeleton — add root `Makefile` with `help`/`build`/`clean` and `.make/build.sh` that fails clearly if Pico SDK is unset; locked by `make help` and `make clean`.
+- [x] 001.4 Makefile skeleton — add root `Makefile` with `help`/`build`/`clean` and `.make/build.sh` that fails clearly if Pico SDK is unset; locked by `make help` and `make clean`.
 - [ ] 001.5 CMake target and stub main — add root `CMakeLists.txt` (VID/PID defaults `0x1209`/`0x0001`) and a minimal `src/main.c` so the firmware target links; locked by `make build` producing UF2/ELF.
 - [ ] 001.6 TinyUSB HID-only config — add `src/usb/tusb_config.h` with HID enabled and CDC/MSC disabled; locked by `make build`.
 - [ ] 001.7 USB descriptors — implement `src/usb/usb_descriptors.c` / `.h` with FIDO HID report descriptor, product string `fdrp2040 FIDO2 Key`, and serial from `pico_get_unique_board_id_string`; locked by `make build`.
