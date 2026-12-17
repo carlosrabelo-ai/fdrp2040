@@ -1,0 +1,50 @@
+MAKEFLAGS += --no-print-directory
+
+.DEFAULT_GOAL := help
+
+.PHONY: build check clean deb fmt help install lint package quality run setup test uninstall
+
+help: ## Show available targets
+	@echo "fdrp2040 - Available targets"
+	@echo ""
+	@grep -hE '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) \
+		| sort \
+		| awk 'BEGIN {FS = ":.*## "} {printf "  %-15s %s\n", $$1, $$2}'
+
+setup: ## Download dependencies
+	@../.make/setup.sh
+
+build: ## Build firmware (UF2/ELF) via Pico SDK
+	@../.make/build.sh
+
+run: ## Show flash helper usage
+	@../.make/run.sh
+
+test: ## Compile and run host tests
+	@../.make/test.sh
+
+install: ## Install flash helper to ~/.local/bin (requires prior make build)
+	@../.make/install.sh
+
+uninstall: ## Remove flash helper from ~/.local/bin
+	@../.make/uninstall.sh
+
+package: ## Build a .deb into dist/ (requires prior make build)
+	@../.make/package.sh
+
+deb: package ## Alias for package
+
+check: ## Syntax-check sources
+	@../.make/check.sh
+
+lint: ## Run cppcheck when available
+	@../.make/lint.sh
+
+fmt: ## Format sources when clang-format is available
+	@../.make/fmt.sh
+
+quality: ## All quality checks
+	@../.make/quality.sh
+
+clean: ## Remove build artifacts
+	@../.make/clean.sh

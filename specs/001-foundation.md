@@ -16,7 +16,7 @@ From [000-constitution.md](000-constitution.md):
 - Zero heap in `src/` production code.
 - Product string exactly `fdrp2040 FIDO2 Key`; default VID/PID `0x1209`/`0x0001`; serial from `pico_get_unique_board_id_string`.
 - HID Usage Page `0xF1D0`, Usage `0x01`, 64-byte IN/OUT reports.
-- Workspace paths: `src/main.c`, `src/usb/tusb_config.h`, `src/usb/usb_descriptors.c`, `Makefile`, `.make/`, `LICENSE`, `specs/`.
+- Workspace paths: `fdrp2040/src/main.c`, `fdrp2040/src/usb/tusb_config.h`, `fdrp2040/src/usb/usb_descriptors.c`, root `Makefile`, `.make/`, `LICENSE`, `specs/`.
 
 ## Behavior
 

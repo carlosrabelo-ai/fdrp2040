@@ -2,17 +2,45 @@ MAKEFLAGS += --no-print-directory
 
 .DEFAULT_GOAL := help
 
-.PHONY: help build clean
+.PHONY: build check clean deb fmt help install lint package quality run setup test uninstall
 
 help: ## Show available targets
-	@echo "fdrp2040 - Available targets"
-	@echo ""
-	@grep -hE '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) \
-		| sort \
-		| awk 'BEGIN {FS = ":.*## "} {printf "  %-15s %s\n", $$1, $$2}'
+	@$(MAKE) -C fdrp2040 help
 
-build: ## Configure and build firmware (UF2/ELF)
-	@./.make/build.sh
+setup: ## Download dependencies (e.g. Catch2 header)
+	@$(MAKE) -C fdrp2040 setup
+
+build: ## Build firmware (UF2/ELF) via Pico SDK
+	@$(MAKE) -C fdrp2040 build
+
+run: ## Show flash helper usage
+	@$(MAKE) -C fdrp2040 run
+
+test: ## Build and run host tests
+	@$(MAKE) -C fdrp2040 test
+
+check: ## Syntax-check sources
+	@$(MAKE) -C fdrp2040 check
+
+lint: ## Run cppcheck when available
+	@$(MAKE) -C fdrp2040 lint
+
+fmt: ## Format sources with clang-format when available
+	@$(MAKE) -C fdrp2040 fmt
+
+quality: ## Format, lint, test, and firmware build
+	@$(MAKE) -C fdrp2040 quality
+
+install: ## Install flash helper to ~/.local/bin (requires prior make build)
+	@$(MAKE) -C fdrp2040 install
+
+uninstall: ## Remove flash helper from ~/.local/bin
+	@$(MAKE) -C fdrp2040 uninstall
+
+package: ## Build a .deb into dist/ (requires prior make build)
+	@$(MAKE) -C fdrp2040 package
+
+deb: package ## Alias for package
 
 clean: ## Remove build artifacts
-	@./.make/clean.sh
+	@$(MAKE) -C fdrp2040 clean

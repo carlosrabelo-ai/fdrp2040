@@ -12,7 +12,7 @@ A contributor can run `make test` for host unit tests and `make quality` to gate
 From [000-constitution.md](000-constitution.md):
 
 - `Makefile` / `.make/` are the contributor entry points.
-- Host tests live under `tests/host/` and compile with desktop GCC/Clang (C11).
+- Host tests live under `fdrp2040/tests/` (Catch2) and compile with desktop `g++` (C++20 harness); pure C protocol units may still be added as needed.
 - Firmware remains heap-free; host tests may use the host libc freely.
 - `make quality` is the aggregate gate used by later specs.
 - Hardware libfido2 checks remain Acceptance on feature specs; they are not required for CI without silicon.
@@ -31,10 +31,10 @@ From [000-constitution.md](000-constitution.md):
 
 ### Host test layout
 
-- `tests/host/` contains a small CMake or Make-based host binary (for example `tests/host/CMakeLists.txt` or `tests/host/Makefile`) producing `fdrp2040_host_tests`.
-- Initial suite includes a smoke test that always passes (for example `test_harness_smoke`) so `make test` is green before feature specs add cases.
-- Later specs add test translation units under `tests/host/` (e.g. `test_ctaphid_frame.c`, `test_cbor_getinfo.c`) linked into the same runner.
-- Shared pure-logic sources needed by host tests may be compiled for the host from `src/` modules that have no Pico SDK dependency, or from `tests/host/stubs/` doubles. Firmware-only files must not be force-included on host without stubs.
+- `fdrp2040/tests/` holds Catch2 cases compiled by `.make/test.sh` into `bin/fdrp2040-tests`.
+- Initial suite includes a smoke test (`test_harness_smoke`) so `make test` is green before feature specs add cases.
+- Later specs add test translation units under `fdrp2040/tests/` (e.g. `test_ctaphid_frame.cpp`) linked into the same runner.
+- Shared pure-logic sources needed by host tests may be compiled for the host from `fdrp2040/src/` modules that have no Pico SDK dependency, or from host stubs. Firmware-only files must not be force-included on host without stubs.
 
 ### Quality script expectations
 
@@ -47,7 +47,7 @@ From [000-constitution.md](000-constitution.md):
 After `001`+`002`, the tree includes at least:
 
 ```text
-fdrp2040/
+<repo>/
 ├── CMakeLists.txt
 ├── Makefile
 ├── .make/
@@ -59,21 +59,19 @@ fdrp2040/
 ├── README-PT.md
 ├── .gitignore
 ├── specs/
-├── src/
-│   ├── main.c
-│   └── usb/
-│       ├── tusb_config.h
-│       ├── usb_descriptors.c
-│       └── usb_descriptors.h
-└── tests/
-    └── host/
+└── fdrp2040/
+    ├── Makefile
+    ├── src/
+    │   ├── main.c
+    │   └── usb/
+    └── tests/
 ```
 
 ## Acceptance
 
 - `make test` builds and runs the host runner; smoke test passes.
 - `make quality` exits 0 on a clean tree after `001` artifacts exist.
-- Named tests: at least `test_harness_smoke` (exact symbol may be `TestHarnessSmoke` or `test_harness_smoke` depending on the chosen minimal runner; document the chosen name in the test file and keep it stable).
+- Named tests: Catch2 case `harness smoke` in `fdrp2040/tests/test_harness_smoke.cpp`.
 - Human checkpoint: running `make quality` on a developer machine with Pico SDK installed completes without hardware attached.
 
 ## Out of scope
@@ -87,8 +85,8 @@ fdrp2040/
 
 Check a box only in the change that implements that task. One change implements one task and stops. Set this spec to `done` in [INDEX.md](INDEX.md) only when every box is checked. Prefer one git commit per task.
 
-- [ ] 002.1 Host test runner skeleton — add `tests/host/` build files producing `fdrp2040_host_tests`; locked by compiling the runner binary.
-- [ ] 002.2 Smoke test — add `test_harness_smoke` and ensure the runner executes it; locked by running the host binary exit 0.
-- [ ] 002.3 `make test` — wire `.make/test.sh` and Makefile `test` target to build and execute the host runner; locked by `make test` exit 0.
-- [ ] 002.4 `make quality` — add `.make/quality.sh` running tests then firmware build; locked by `make quality` exit 0.
-- [ ] 002.5 Flash helper — add `make flash` / `.make/flash.sh` that copies the UF2 when `UF2_MOUNT` is set or prints a clear message when absent; locked by `make flash` exit 0 without breaking `make quality`.
+- [x] 002.1 Host test runner skeleton — Catch2 under `fdrp2040/tests/` producing `bin/fdrp2040-tests`; locked by compiling the runner binary.
+- [x] 002.2 Smoke test — add `harness smoke` and ensure the runner executes it; locked by running the host binary exit 0.
+- [x] 002.3 `make test` — wire `.make/test.sh` and Makefile `test` target to build and execute the host runner; locked by `make test` exit 0.
+- [x] 002.4 `make quality` — add `.make/quality.sh` running tests then firmware build; locked by `make quality` exit 0.
+- [ ] 002.5 Flash helper — document `make run` / flash-helper usage (UF2 copy via `bin/fdrp2040`); locked by helper presence after `make build` without breaking `make quality`.

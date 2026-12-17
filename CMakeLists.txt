@@ -14,10 +14,12 @@ set(CMAKE_CXX_STANDARD 17)
 
 pico_sdk_init()
 
+set(FDRP2040_SRC_DIR ${CMAKE_CURRENT_LIST_DIR}/fdrp2040/src)
+
 add_executable(fdrp2040
-    src/main.c
-    src/usb/tusb_config_check.c
-    src/usb/usb_descriptors.c
+    ${FDRP2040_SRC_DIR}/main.c
+    ${FDRP2040_SRC_DIR}/usb/tusb_config_check.c
+    ${FDRP2040_SRC_DIR}/usb/usb_descriptors.c
 )
 
 target_compile_definitions(fdrp2040 PRIVATE
@@ -26,8 +28,8 @@ target_compile_definitions(fdrp2040 PRIVATE
 )
 
 target_include_directories(fdrp2040 PRIVATE
-    ${CMAKE_CURRENT_LIST_DIR}/src
-    ${CMAKE_CURRENT_LIST_DIR}/src/usb
+    ${FDRP2040_SRC_DIR}
+    ${FDRP2040_SRC_DIR}/usb
 )
 
 target_link_libraries(fdrp2040

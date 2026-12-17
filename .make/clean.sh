@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cd "$ROOT"
+REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+BINARY_NAME="${BINARY_NAME:-fdrp2040}"
 
+cd "$REPO_ROOT"
 rm -rf build
-rm -f bin/fdrp2040.uf2 bin/fdrp2040.elf
-echo "Cleaned build/ and bin firmware artifacts"
+rm -f "bin/${BINARY_NAME}" "bin/${BINARY_NAME}.uf2" "bin/${BINARY_NAME}.elf"
+rm -rf dist
+echo "Cleaned build/, dist/, and bin firmware artifacts"

@@ -13,37 +13,40 @@ Code, comments, commit messages, documentation, and technical files are English.
 
 ## Workspace
 
-The repository is a single-component Pico SDK firmware project. Layout follows a Makefile-orchestrated CMake tree (contributor entry via `Makefile` / `.make/`; firmware build via Pico SDK CMake). Source lives under `src/`. Third-party libraries vendored for static linking live under `third_party/`. Host-side unit tests for protocol logic live under `tests/host/`.
+The repository is a single-component Pico SDK firmware project with a **skeleton-cpp-style** layout: root orchestrator `Makefile` + `.make/` scripts, and all firmware sources under the `fdrp2040/` component directory. Firmware build remains Pico SDK CMake (thin Make facade). Host Catch2 tests live under `fdrp2040/tests/`. Third-party libraries vendored for static linking live under `third_party/` (added by later specs).
 
 | Directory / File | Role |
 | --- | --- |
-| `Makefile` | Build orchestrator and contributor entry point (`build`, `test`, `quality`, `flash`, `clean`) |
-| `.make/` | Bash helper scripts (`build.sh`, `test.sh`, `quality.sh`, `flash.sh`, …) |
-| `CMakeLists.txt` | Pico SDK firmware target `fdrp2040` (UF2/ELF) |
-| `src/main.c` | Firmware entry: init USB, CTAPHID, flash, crypto; main loop |
-| `src/usb/tusb_config.h` | TinyUSB device configuration (HID-only in production) |
-| `src/usb/usb_descriptors.c` | USB device/configuration/HID report descriptors and string callbacks |
-| `src/usb/usb_descriptors.h` | Public USB descriptor helpers and VID/PID macros |
-| `src/ctaphid/ctaphid.c` / `ctaphid.h` | CTAPHID framing, channel state machine, keep-alive |
-| `src/ctap2/ctap2.c` / `ctap2.h` | CTAP2 command dispatch and authenticator methods |
-| `src/ctap2/cbor_helpers.c` / `cbor_helpers.h` | QCBOR encode/decode helpers with fixed buffers |
-| `src/u2f/u2f.c` / `u2f.h` | CTAP1/U2F message handling over `CTAPHID_MSG` |
-| `src/flash/flash_kv.c` / `flash_kv.h` | Persistent key-value store in the last 64 KiB of SPI flash |
-| `src/board/user_presence.c` / `user_presence.h` | BOOTSEL / GPIO presence with debounce and LED feedback |
-| `src/crypto/crypto_hal.c` / `crypto_hal.h` | SHA-256, HMAC-SHA256, AES-256-CBC, ECDSA/ECDH P-256, CSPRNG |
-| `src/cred/credential.c` / `credential.h` | Non-resident derivation and resident-key slot management |
+| `Makefile` | Root orchestrator (`$(MAKE) -C fdrp2040`) |
+| `fdrp2040/Makefile` | Component targets delegating to `../.make/*.sh` |
+| `.make/` | Bash helper scripts (`build.sh`, `test.sh`, `quality.sh`, `package.sh`, …) |
+| `CMakeLists.txt` | Pico SDK firmware target `fdrp2040` (UF2/ELF); sources under `fdrp2040/src/` |
+| `fdrp2040/src/main.c` | Firmware entry: init USB, CTAPHID, flash, crypto; main loop |
+| `fdrp2040/src/usb/tusb_config.h` | TinyUSB device configuration (HID-only in production) |
+| `fdrp2040/src/usb/usb_descriptors.c` | USB device/configuration/HID report descriptors and string callbacks |
+| `fdrp2040/src/usb/usb_descriptors.h` | Public USB descriptor helpers and VID/PID macros |
+| `fdrp2040/src/ctaphid/ctaphid.c` / `ctaphid.h` | CTAPHID framing, channel state machine, keep-alive |
+| `fdrp2040/src/ctap2/ctap2.c` / `ctap2.h` | CTAP2 command dispatch and authenticator methods |
+| `fdrp2040/src/ctap2/cbor_helpers.c` / `cbor_helpers.h` | QCBOR encode/decode helpers with fixed buffers |
+| `fdrp2040/src/u2f/u2f.c` / `u2f.h` | CTAP1/U2F message handling over `CTAPHID_MSG` |
+| `fdrp2040/src/flash/flash_kv.c` / `flash_kv.h` | Persistent key-value store in the last 64 KiB of SPI flash |
+| `fdrp2040/src/board/user_presence.c` / `user_presence.h` | BOOTSEL / GPIO presence with debounce and LED feedback |
+| `fdrp2040/src/crypto/crypto_hal.c` / `crypto_hal.h` | SHA-256, HMAC-SHA256, AES-256-CBC, ECDSA/ECDH P-256, CSPRNG |
+| `fdrp2040/src/cred/credential.c` / `credential.h` | Non-resident derivation and resident-key slot management |
+| `fdrp2040/tests/` | Host Catch2 tests (`bin/fdrp2040-tests`) |
+| `fdrp2040/lib/` | Vendored host test deps (e.g. Catch2 `catch.hpp`) |
 | `third_party/qcbor/` | Vendored QCBOR (static buffers; no heap) |
 | `third_party/micro-ecc/` | Vendored micro-ecc (`uECC_secp256r1`, ARMv6-M) |
-| `tests/host/` | Host-compiled unit tests for framing, CBOR, and pure logic |
 | `demos/` | Optional host scripts exercising `fido2-token` / `fido2-assert` / `fido2-cred` against hardware |
 | `build/` | CMake out-of-tree build directory (git-ignored) |
-| `bin/` | Optional symlink or copy of `fdrp2040.uf2` / `fdrp2040.elf` for convenience (git-ignored) |
+| `bin/` | UF2/ELF copies, flash helper, and host test binary (git-ignored; `bin/.gitkeep` tracked) |
+| `dist/` | Debian package output (git-ignored) |
 | `specs/` | Architectural specifications governing the project |
 | `LICENSE` | Project license (required from the first commit / foundation) |
 | `README.md` | English overview (stub required from first commit; full depth in `007`) |
 | `README-PT.md` | Brazilian Portuguese overview (stub with README; full depth in `007`) |
 | `docs/` | Public guides (created/filled by `007`, not by foundation) |
-| `.gitignore` | Ignores `build/`, `bin/`, Pico SDK fetch artifacts, editor/OS noise |
+| `.gitignore` | Ignores `build/`, `bin/*`, `dist/`, Pico SDK fetch artifacts, editor/OS noise |
 
 ## Target environment & C/C++ standards
 
