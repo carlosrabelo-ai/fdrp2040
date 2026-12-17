@@ -21,6 +21,7 @@ add_executable(fdrp2040
     ${FDRP2040_SRC_DIR}/usb/tusb_config_check.c
     ${FDRP2040_SRC_DIR}/usb/usb_descriptors.c
     ${FDRP2040_SRC_DIR}/ctaphid/ctaphid_frame.c
+    ${FDRP2040_SRC_DIR}/ctaphid/ctaphid.c
 )
 
 target_compile_definitions(fdrp2040 PRIVATE

@@ -139,7 +139,7 @@ Check a box only in the change that implements that task. One change implements 
 
 - [x] 003.1 CTAPHID headers and constants — add `src/ctaphid/ctaphid.h` with packet sizes, command codes, error codes, and public API declarations; locked by host compile of a header-consuming stub in `tests/host/`.
 - [x] 003.2 Packet parse/build helpers — implement INIT/CONT parse and response fragmentation helpers with static buffers; locked by `test_ctaphid_init_packet_layout` and `test_ctaphid_cont_seq`.
-- [ ] 003.3 Channel table and INIT — implement CID allocation and `CTAPHID_INIT` response; locked by `test_ctaphid_init_allocates_cid`.
+- [x] 003.3 Channel table and INIT — implement CID allocation and `CTAPHID_INIT` response; locked by `test_ctaphid_init_allocates_cid`.
 - [ ] 003.4 PING path — implement `CTAPHID_PING` echo with multi-frame reassembly/fragmentation; locked by `test_ctaphid_ping_reassembly`.
 - [ ] 003.5 USB wiring — connect TinyUSB HID OUT/IN callbacks in `main.c` / USB layer to `ctaphid_*`; locked by `make build`.
 - [ ] 003.6 Keep-alive timer — implement `ctaphid_keepalive_arm`/`disarm` and 100 ms send in `ctaphid_task`; locked by `test_ctaphid_keepalive_interval`.
