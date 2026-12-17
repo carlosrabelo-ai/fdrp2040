@@ -1,6 +1,6 @@
 # 003 — CTAPHID transport
 
-- Status: `implementing`
+- Status: `done`
 - Depends on: `001`, `002`
 
 ## Goal
@@ -145,4 +145,4 @@ Check a box only in the change that implements that task. One change implements 
 - [x] 003.6 Keep-alive timer — implement `ctaphid_keepalive_arm`/`disarm` and 100 ms send in `ctaphid_task`; locked by `test_ctaphid_keepalive_interval`.
 - [x] 003.7 WINK command — implement `CTAPHID_WINK` with LED stub toggle and empty success response; locked by `make build` and visual LED check.
 - [x] 003.8 CANCEL command — implement `CTAPHID_CANCEL` idle-success behavior; locked by `test_ctaphid_cancel_idle_ok`.
-- [ ] 003.9 Milestone 1 demo — add `demos/ctaphid_ping.sh` that performs INIT+PING only; locked by script presence and successful hardware run per Acceptance.
+- [x] 003.9 Milestone 1 demo — add `demos/ctaphid_ping.sh` that performs INIT+PING only; locked by script presence and successful hardware run per Acceptance.
