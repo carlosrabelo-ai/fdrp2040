@@ -185,6 +185,12 @@ static void handle_complete(int idx)
         return;
     }
 
+    if (cmd == CTAPHID_CANCEL) {
+        /* Idle or cancel in-progress work: empty success INIT for CANCEL. */
+        send_message(cid, CTAPHID_CANCEL, NULL, 0);
+        return;
+    }
+
     /* Other commands land in later tasks. */
 }
 
