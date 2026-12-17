@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "ctaphid/ctaphid.h"
 #include "pico/unique_id.h"
 #include "tusb.h"
 
@@ -156,7 +157,6 @@ uint16_t const *tud_descriptor_string_cb(uint8_t index, uint16_t langid)
     return desc_str;
 }
 
-/* Minimal HID callbacks so the device class links; CTAPHID wiring comes later. */
 uint16_t tud_hid_get_report_cb(uint8_t itf, uint8_t report_id, hid_report_type_t report_type,
                                uint8_t *buffer, uint16_t reqlen)
 {
@@ -173,7 +173,12 @@ void tud_hid_set_report_cb(uint8_t itf, uint8_t report_id, hid_report_type_t rep
 {
     (void)itf;
     (void)report_id;
-    (void)report_type;
-    (void)buffer;
-    (void)bufsize;
+
+    if (report_type != HID_REPORT_TYPE_OUTPUT || buffer == NULL) {
+        return;
+    }
+    if (bufsize < CTAPHID_PACKET_SIZE) {
+        return;
+    }
+    ctaphid_on_hid_report_out(buffer);
 }
