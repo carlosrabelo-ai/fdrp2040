@@ -21,6 +21,7 @@ extern "C" {
 #define CTAP2_CMD_MAKE_CREDENTIAL 0x01u
 #define CTAP2_CMD_GET_ASSERTION   0x02u
 #define CTAP2_CMD_GET_INFO        0x04u
+#define CTAP2_CMD_CLIENT_PIN      0x06u
 
 /**
  * Handle a reassembled CTAPHID_CBOR payload.

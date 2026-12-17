@@ -1,4 +1,5 @@
 #include "board/user_presence.h"
+#include "ctap2/clientpin.h"
 #include "ctap2/provision.h"
 #include "ctaphid/ctaphid.h"
 #include "crypto/crypto_hal.h"
@@ -120,6 +121,9 @@ int main(void)
     crypto_init();
     boot_self_test();
     boot_provision();
+    if (clientpin_init() != CLIENTPIN_OK) {
+        led_fail_blink_forever();
+    }
 
     /* Production path: HID-only TinyUSB device (no CDC stdio). */
     tusb_rhport_init_t const dev_init = {

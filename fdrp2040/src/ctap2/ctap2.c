@@ -1,6 +1,7 @@
 #include "ctap2/ctap2.h"
 
 #include "ctap2/cbor_helpers.h"
+#include "ctap2/clientpin.h"
 #include "ctap2/ctap2_get_assertion.h"
 #include "ctap2/ctap2_make_credential.h"
 #include "ctap2/provision.h"
@@ -87,6 +88,8 @@ int ctap2_handle_cbor(const uint8_t *req, size_t req_len, uint8_t *resp, size_t 
         return ctap2_get_assertion(req + 1, req_len - 1u, resp, resp_len);
     case CTAP2_CMD_GET_INFO:
         return handle_get_info(resp, resp_len);
+    case CTAP2_CMD_CLIENT_PIN:
+        return clientpin_handle(req + 1, req_len - 1u, resp, resp_len);
     default:
         return reply_status(resp, resp_len, CTAP1_ERR_INVALID_COMMAND);
     }

@@ -1,0 +1,40 @@
+#ifndef FDRP2040_CTAP2_CLIENTPIN_H_
+#define FDRP2040_CTAP2_CLIENTPIN_H_
+
+#include <stddef.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define CLIENTPIN_PROTOCOL_1 1u
+
+#define CLIENTPIN_SUB_GET_RETRIES       0x01u
+#define CLIENTPIN_SUB_GET_KEY_AGREEMENT 0x02u
+#define CLIENTPIN_SUB_SET_PIN           0x03u
+#define CLIENTPIN_SUB_CHANGE_PIN        0x04u
+#define CLIENTPIN_SUB_GET_PIN_TOKEN     0x05u
+
+enum {
+    CLIENTPIN_OK = 0,
+    CLIENTPIN_ERR = -1,
+};
+
+/** Generate (or refresh) the P-256 key-agreement keypair used by protocol 1. */
+int clientpin_init(void);
+
+/** Copy the current authenticator key-agreement public key (x||y, 64 bytes). */
+int clientpin_get_agreement_public(uint8_t pub[64]);
+
+/**
+ * Handle authenticatorClientPIN parameters (CBOR map after the command byte).
+ * Writes CTAP2 status + optional CBOR into resp; *resp_len is capacity in / length out.
+ */
+int clientpin_handle(const uint8_t *params, size_t params_len, uint8_t *resp, size_t *resp_len);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* FDRP2040_CTAP2_CLIENTPIN_H_ */
