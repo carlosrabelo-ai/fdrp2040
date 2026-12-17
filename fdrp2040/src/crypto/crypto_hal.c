@@ -175,3 +175,14 @@ int crypto_p256_keypair(uint8_t priv[32], uint8_t pub[64])
     }
     return 0;
 }
+
+int crypto_p256_public_from_private(const uint8_t priv[32], uint8_t pub[64])
+{
+    if (priv == NULL || pub == NULL) {
+        return -1;
+    }
+    if (!uECC_compute_public_key(priv, pub, uECC_secp256r1())) {
+        return -1;
+    }
+    return 0;
+}

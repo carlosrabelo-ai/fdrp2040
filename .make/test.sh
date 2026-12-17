@@ -32,6 +32,7 @@ mapfile -t HOST_C_SRCS < <(
 		find "$SRC_DIR/flash" -maxdepth 1 -name 'crc32.c' -print
 		echo "$SRC_DIR/crypto/crypto_hal.c"
 		find "$SRC_DIR/ctap2" -maxdepth 1 -name '*.c' -print
+		find "$SRC_DIR/cred" -maxdepth 1 -name '*.c' -print
 		echo "$TEST_DIR/flash_kv_fake.c"
 	} | LC_ALL=C sort
 )
@@ -89,7 +90,7 @@ for src in "${HOST_C_SRCS[@]}" "${MBEDTLS_SRCS[@]}" "${UECC_SRCS[@]}" "${QCBOR_S
 	base="$(basename "$src" .c)"
 	obj="$OBJ_DIR/${base}.o"
 	extra=()
-	if [[ "$src" == *"/micro-ecc/"* || "$src" == *"/crypto/crypto_hal.c" ]]; then
+	if [[ "$src" == *"/micro-ecc/"* || "$src" == *"/crypto/crypto_hal.c" || "$src" == *"/cred/"* ]]; then
 		extra=("${UECC_CFLAGS[@]}")
 	fi
 	if [[ "$src" == *"/qcbor/"* || "$src" == *"/ctap2/"* ]]; then

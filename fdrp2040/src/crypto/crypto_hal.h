@@ -26,6 +26,8 @@ int crypto_ecdsa_p256_verify(const uint8_t pub[64], const uint8_t hash[32],
                              const uint8_t sig_rs[64]);
 int crypto_ecdh_p256(const uint8_t priv[32], const uint8_t peer_pub[64], uint8_t shared_xy[64]);
 int crypto_p256_keypair(uint8_t priv[32], uint8_t pub[64]);
+/* Returns 0 if priv is a usable P-256 scalar and pub is filled; -1 if invalid. */
+int crypto_p256_public_from_private(const uint8_t priv[32], uint8_t pub[64]);
 
 #ifdef __cplusplus
 }
