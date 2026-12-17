@@ -33,6 +33,7 @@ add_executable(fdrp2040
     ${FDRP2040_SRC_DIR}/board/user_presence.c
     ${FDRP2040_SRC_DIR}/crypto/crypto_hal.c
     ${FDRP2040_SRC_DIR}/ctap2/cbor_helpers.c
+    ${FDRP2040_SRC_DIR}/ctap2/provision.c
     ${MICRO_ECC_DIR}/uECC.c
     ${QCBOR_DIR}/src/UsefulBuf.c
     ${QCBOR_DIR}/src/qcbor_encode.c

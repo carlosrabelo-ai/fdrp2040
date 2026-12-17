@@ -28,10 +28,11 @@ fi
 mapfile -t HOST_C_SRCS < <(
 	{
 		find "$SRC_DIR/ctaphid" -maxdepth 1 -name '*.c' -print
-		# flash_kv.c is Pico/XIP-only; host tests link CRC helpers only.
+		# flash_kv.c is Pico/XIP-only; host tests use an in-memory fake + CRC helpers.
 		find "$SRC_DIR/flash" -maxdepth 1 -name 'crc32.c' -print
 		echo "$SRC_DIR/crypto/crypto_hal.c"
 		find "$SRC_DIR/ctap2" -maxdepth 1 -name '*.c' -print
+		echo "$TEST_DIR/flash_kv_fake.c"
 	} | LC_ALL=C sort
 )
 

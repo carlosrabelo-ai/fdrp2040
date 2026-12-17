@@ -1,4 +1,5 @@
 #include "board/user_presence.h"
+#include "ctap2/provision.h"
 #include "ctaphid/ctaphid.h"
 #include "crypto/crypto_hal.h"
 #include "flash/flash_kv.h"
@@ -99,11 +100,19 @@ static void boot_self_test(void)
     led_pass_double_blink();
 }
 
+static void boot_provision(void)
+{
+    if (provision_ensure() != PROVISION_OK) {
+        led_fail_blink_forever();
+    }
+}
+
 int main(void)
 {
     up_init();
     crypto_init();
     boot_self_test();
+    boot_provision();
 
     /* Production path: HID-only TinyUSB device (no CDC stdio). */
     tusb_rhport_init_t const dev_init = {
