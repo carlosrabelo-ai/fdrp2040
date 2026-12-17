@@ -46,7 +46,7 @@ Gates:
 | Id | Status | Depends on | Spec |
 | --- | --- | --- | --- |
 | 000 | `done` | none | [Constitution](000-constitution.md) |
-| 001 | `implementing` | 000 | [Foundation](001-foundation.md) |
+| 001 | `done` | 000 | [Foundation](001-foundation.md) |
 | 002 | `specified` | 001 | [Test infrastructure](002-test-infrastructure.md) |
 | 003 | `specified` | 001, 002 | [CTAPHID transport](003-ctaphid-transport.md) |
 | 004 | `specified` | 001, 002, 003 | [Flash KV, user presence, and crypto HAL](004-flash-kv-up-crypto.md) |

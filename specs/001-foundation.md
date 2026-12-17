@@ -1,6 +1,6 @@
 # 001 — Foundation
 
-- Status: `implementing`
+- Status: `done`
 - Depends on: `000`
 
 ## Goal
@@ -95,4 +95,4 @@ Check a box only in the change that implements that task. One change implements 
 - [x] 001.6 TinyUSB HID-only config — add `src/usb/tusb_config.h` with HID enabled and CDC/MSC disabled; locked by `make build`.
 - [x] 001.7 USB descriptors — implement `src/usb/usb_descriptors.c` / `.h` with FIDO HID report descriptor, product string `fdrp2040 FIDO2 Key`, and serial from `pico_get_unique_board_id_string`; locked by `make build`.
 - [x] 001.8 USB main loop — flesh out `src/main.c` to init TinyUSB and run `tud_task` forever with descriptors registered; locked by `make build` and hardware enumeration per `demos/usb_enum.md`.
-- [ ] 001.9 Enumeration demo — add `demos/usb_enum.md` with flash + `lsusb` / `fido2-token -L` steps; locked by file presence matching Acceptance.
+- [x] 001.9 Enumeration demo — add `demos/usb_enum.md` with flash + `lsusb` / `fido2-token -L` steps; locked by file presence matching Acceptance.
