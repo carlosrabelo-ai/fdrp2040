@@ -15,6 +15,7 @@ typedef struct {
 static ctaphid_channel_t s_channels[CTAPHID_MAX_CHANNELS];
 static ctaphid_send_fn s_send;
 static ctaphid_millis_fn s_millis;
+static ctaphid_wink_fn s_wink;
 static uint32_t s_next_cid = 1u;
 static uint8_t s_rx_buf[CTAPHID_MAX_MESSAGE];
 static int s_rx_owner = -1; /* channel index holding s_rx_buf, or -1 */
@@ -176,6 +177,14 @@ static void handle_complete(int idx)
         return;
     }
 
+    if (cmd == CTAPHID_WINK) {
+        if (s_wink != NULL) {
+            s_wink();
+        }
+        send_message(cid, CTAPHID_WINK, NULL, 0);
+        return;
+    }
+
     /* Other commands land in later tasks. */
 }
 
@@ -263,6 +272,7 @@ void ctaphid_init(void)
     memset(s_channels, 0, sizeof(s_channels));
     s_send = NULL;
     s_millis = NULL;
+    s_wink = NULL;
     s_next_cid = 1u;
     s_rx_owner = -1;
     memset(s_rx_buf, 0, sizeof(s_rx_buf));
@@ -280,6 +290,11 @@ void ctaphid_set_send_function(ctaphid_send_fn fn)
 void ctaphid_set_millis_function(ctaphid_millis_fn fn)
 {
     s_millis = fn;
+}
+
+void ctaphid_set_wink_function(ctaphid_wink_fn fn)
+{
+    s_wink = fn;
 }
 
 void ctaphid_task(void)

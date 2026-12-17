@@ -81,6 +81,9 @@ void ctaphid_set_send_function(ctaphid_send_fn fn);
 typedef uint32_t (*ctaphid_millis_fn)(void);
 void ctaphid_set_millis_function(ctaphid_millis_fn fn);
 
+typedef void (*ctaphid_wink_fn)(void);
+void ctaphid_set_wink_function(ctaphid_wink_fn fn);
+
 void ctaphid_keepalive_arm(uint8_t status_byte);
 void ctaphid_keepalive_disarm(void);
 
