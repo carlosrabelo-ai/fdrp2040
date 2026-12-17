@@ -1,6 +1,6 @@
 # 004 — Flash KV, user presence, and crypto HAL
 
-- Status: `specified`
+- Status: `implementing`
 - Depends on: `001`, `002`, `003`
 
 ## Goal
@@ -136,7 +136,7 @@ int crypto_p256_keypair(uint8_t priv[32], uint8_t pub[64]);
 
 Check a box only in the change that implements that task. One change implements one task and stops. Set this spec to `done` in [INDEX.md](INDEX.md) only when every box is checked. Prefer one git commit per task.
 
-- [ ] 004.1 CRC32 helper — add CRC32 implementation and vectors; locked by `test_flash_kv_crc32`.
+- [x] 004.1 CRC32 helper — add CRC32 implementation and vectors; locked by `test_flash_kv_crc32`.
 - [ ] 004.2 Flash KV store — implement `flash_kv_init`/`get`/`set`/`delete`/`format` with CRC-protected records and XIP-safe program/erase; locked by `make build`.
 - [ ] 004.3 Boot self-test — run flash+RNG self-test at boot with LED pass/fail patterns; locked by hardware observation per `demos/milestone2_check.md`.
 - [ ] 004.4 User presence — implement BOOTSEL/GPIO debounce and `up_wink`; wire `CTAPHID_WINK` to `up_wink`; locked by hardware wink check.
