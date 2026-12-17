@@ -88,7 +88,7 @@ From [000-constitution.md](000-constitution.md):
 Check a box only in the change that implements that task. One change implements one task and stops. Set this spec to `done` in [INDEX.md](INDEX.md) only when every box is checked. Prefer one git commit per task.
 
 - [x] 001.1 License — add root `LICENSE` (default MIT unless otherwise chosen); locked by file presence.
-- [ ] 001.2 README stubs — add root `README.md` and `README-PT.md` stubs (name, purpose, build pointer); locked by stub content review.
+- [x] 001.2 README stubs — add root `README.md` and `README-PT.md` stubs (name, purpose, build pointer); locked by stub content review.
 - [ ] 001.3 Gitignore — add root `.gitignore` covering `build/`, `bin/`, editor/OS, and Pico SDK cache paths; locked by path review.
 - [ ] 001.4 Makefile skeleton — add root `Makefile` with `help`/`build`/`clean` and `.make/build.sh` that fails clearly if Pico SDK is unset; locked by `make help` and `make clean`.
 - [ ] 001.5 CMake target and stub main — add root `CMakeLists.txt` (VID/PID defaults `0x1209`/`0x0001`) and a minimal `src/main.c` so the firmware target links; locked by `make build` producing UF2/ELF.
