@@ -16,6 +16,10 @@ extern "C" {
 #define CLIENTPIN_SUB_CHANGE_PIN        0x04u
 #define CLIENTPIN_SUB_GET_PIN_TOKEN     0x05u
 
+#define CLIENTPIN_SHARED_SECRET_LEN 32
+#define CLIENTPIN_AES_KEY_LEN       32
+#define CLIENTPIN_HMAC_KEY_LEN      32
+
 enum {
     CLIENTPIN_OK = 0,
     CLIENTPIN_ERR = -1,
@@ -26,6 +30,16 @@ int clientpin_init(void);
 
 /** Copy the current authenticator key-agreement public key (x||y, 64 bytes). */
 int clientpin_get_agreement_public(uint8_t pub[64]);
+
+/**
+ * CTAP2 pinUvAuthProtocol 1: ECDH with peer public key, then KDF = SHA-256(Z)
+ * where Z is the shared point x-coordinate. Protocol 1 uses the same 32-byte
+ * sharedSecret as both AES-256-CBC and HMAC-SHA-256 keys.
+ */
+int clientpin_derive_shared_secret(const uint8_t peer_pub[64],
+                                   uint8_t shared_secret[CLIENTPIN_SHARED_SECRET_LEN],
+                                   uint8_t aes_key[CLIENTPIN_AES_KEY_LEN],
+                                   uint8_t hmac_key[CLIENTPIN_HMAC_KEY_LEN]);
 
 /**
  * Handle authenticatorClientPIN parameters (CBOR map after the command byte).
