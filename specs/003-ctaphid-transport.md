@@ -1,6 +1,6 @@
 # 003 — CTAPHID transport
 
-- Status: `specified`
+- Status: `implementing`
 - Depends on: `001`, `002`
 
 ## Goal
@@ -137,7 +137,7 @@ void ctaphid_keepalive_disarm(void);
 
 Check a box only in the change that implements that task. One change implements one task and stops. Set this spec to `done` in [INDEX.md](INDEX.md) only when every box is checked. Prefer one git commit per task.
 
-- [ ] 003.1 CTAPHID headers and constants — add `src/ctaphid/ctaphid.h` with packet sizes, command codes, error codes, and public API declarations; locked by host compile of a header-consuming stub in `tests/host/`.
+- [x] 003.1 CTAPHID headers and constants — add `src/ctaphid/ctaphid.h` with packet sizes, command codes, error codes, and public API declarations; locked by host compile of a header-consuming stub in `tests/host/`.
 - [ ] 003.2 Packet parse/build helpers — implement INIT/CONT parse and response fragmentation helpers with static buffers; locked by `test_ctaphid_init_packet_layout` and `test_ctaphid_cont_seq`.
 - [ ] 003.3 Channel table and INIT — implement CID allocation and `CTAPHID_INIT` response; locked by `test_ctaphid_init_allocates_cid`.
 - [ ] 003.4 PING path — implement `CTAPHID_PING` echo with multi-frame reassembly/fragmentation; locked by `test_ctaphid_ping_reassembly`.

@@ -3,12 +3,13 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/../fdrp2040" && pwd)"
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+SRC_DIR="$ROOT_DIR/src"
 TEST_DIR="$ROOT_DIR/tests"
 LIB_DIR="$ROOT_DIR/lib"
 BUILD_DIR="$REPO_ROOT/bin"
 BINARY_NAME="${BINARY_NAME:-fdrp2040}"
 CXX="${CXX:-g++}"
-CXXFLAGS="-std=c++20 -Wall -Wextra -Wpedantic -I$LIB_DIR"
+CXXFLAGS="-std=c++20 -Wall -Wextra -Wpedantic -I$LIB_DIR -I$SRC_DIR"
 
 if [[ ! -f "$LIB_DIR/catch.hpp" ]]; then
 	echo "Catch2 missing; running setup..." >&2
