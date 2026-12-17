@@ -1,5 +1,7 @@
 #include "ctaphid/ctaphid.h"
 
+#include "ctap2/ctap2.h"
+
 #include <string.h>
 
 typedef struct {
@@ -18,6 +20,7 @@ static ctaphid_millis_fn s_millis;
 static ctaphid_wink_fn s_wink;
 static uint32_t s_next_cid = 1u;
 static uint8_t s_rx_buf[CTAPHID_MAX_MESSAGE];
+static uint8_t s_cbor_resp[CTAPHID_MAX_MESSAGE];
 static int s_rx_owner = -1; /* channel index holding s_rx_buf, or -1 */
 
 static int s_ka_armed;
@@ -191,7 +194,24 @@ static void handle_complete(int idx)
         return;
     }
 
-    /* Other commands land in later tasks. */
+    if (cmd == CTAPHID_CBOR) {
+        size_t resp_len = sizeof(s_cbor_resp);
+        if (ctap2_handle_cbor(s_rx_buf, bcnt, s_cbor_resp, &resp_len) != 0) {
+            uint8_t err = CTAP1_ERR_INVALID_COMMAND;
+            send_message(cid, CTAPHID_CBOR, &err, 1);
+            return;
+        }
+        send_message(cid, CTAPHID_CBOR, s_cbor_resp, resp_len);
+        return;
+    }
+
+    if (cmd == CTAPHID_MSG) {
+        uint8_t sw[2] = {0x6d, 0x00};
+        send_message(cid, CTAPHID_MSG, sw, sizeof(sw));
+        return;
+    }
+
+    send_error(cid, CTAPHID_ERR_INVALID_CMD);
 }
 
 static void begin_or_continue_init(const ctaphid_packet_view_t *view)
