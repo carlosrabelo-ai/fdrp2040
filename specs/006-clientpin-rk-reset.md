@@ -113,7 +113,7 @@ Check a box only in the change that implements that task. One change implements 
 
 - [x] 006.1 ClientPIN key agreement — implement `getKeyAgreement` and COSE_Key response; locked by host/firmware self-test of public key length/format.
 - [x] 006.2 ClientPIN shared secret — implement ECDH + HKDF-SHA-256 protocol 1 key derivation; locked by host test of derived key lengths.
-- [ ] 006.3 setPIN — persist salted PIN hash and initialize retries to 8; locked by hardware set-PIN and GetInfo `clientPin` true.
+- [x] 006.3 setPIN — persist salted PIN hash and initialize retries to 8; locked by hardware set-PIN and GetInfo `clientPin` true.
 - [ ] 006.4 changePIN and retries — implement changePIN and `test_clientpin_retry_clamp` (block at 0); locked by that test and a bad-PIN hardware check.
 - [ ] 006.5 getPINToken — issue encrypted pinUvAuthToken; locked by hardware getPINToken success path.
 - [ ] 006.6 pinUvAuthParam enforcement — require/verify PIN token on MakeCredential/GetAssertion when PIN is set; locked by hardware gated make/assert.

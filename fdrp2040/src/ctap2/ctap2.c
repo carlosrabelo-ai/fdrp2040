@@ -7,6 +7,8 @@
 #include "ctap2/provision.h"
 #include "ctaphid/ctaphid.h"
 
+#include <stdbool.h>
+
 static int reply_status(uint8_t *resp, size_t *resp_len, uint8_t status)
 {
     if (*resp_len < 1) {
@@ -49,7 +51,7 @@ static int handle_get_info(uint8_t *resp, size_t *resp_len)
     cbor_encoder_open_map_in_map(&enc, 0x04);
     cbor_encoder_add_bool_to_map_sz(&enc, "rk", false);
     cbor_encoder_add_bool_to_map_sz(&enc, "up", true);
-    cbor_encoder_add_bool_to_map_sz(&enc, "clientPin", false);
+    cbor_encoder_add_bool_to_map_sz(&enc, "clientPin", clientpin_is_pin_set() != 0);
     cbor_encoder_close_map(&enc);
 
     cbor_encoder_add_uint_to_map(&enc, 0x05, CTAPHID_MAX_MESSAGE);

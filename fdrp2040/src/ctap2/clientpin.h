@@ -19,6 +19,11 @@ extern "C" {
 #define CLIENTPIN_SHARED_SECRET_LEN 32
 #define CLIENTPIN_AES_KEY_LEN       32
 #define CLIENTPIN_HMAC_KEY_LEN      32
+#define CLIENTPIN_PIN_SALT_LEN      16
+#define CLIENTPIN_PIN_HASH_LEN      16
+#define CLIENTPIN_PIN_RETRIES_MAX   8
+#define CLIENTPIN_PIN_MIN_LEN       4
+#define CLIENTPIN_PIN_MAX_LEN       63
 
 enum {
     CLIENTPIN_OK = 0,
@@ -27,6 +32,9 @@ enum {
 
 /** Generate (or refresh) the P-256 key-agreement keypair used by protocol 1. */
 int clientpin_init(void);
+
+/** True if a PIN has been persisted. */
+int clientpin_is_pin_set(void);
 
 /** Copy the current authenticator key-agreement public key (x||y, 64 bytes). */
 int clientpin_get_agreement_public(uint8_t pub[64]);
