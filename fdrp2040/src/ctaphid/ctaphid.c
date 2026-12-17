@@ -14,9 +14,15 @@ typedef struct {
 
 static ctaphid_channel_t s_channels[CTAPHID_MAX_CHANNELS];
 static ctaphid_send_fn s_send;
+static ctaphid_millis_fn s_millis;
 static uint32_t s_next_cid = 1u;
 static uint8_t s_rx_buf[CTAPHID_MAX_MESSAGE];
 static int s_rx_owner = -1; /* channel index holding s_rx_buf, or -1 */
+
+static int s_ka_armed;
+static uint8_t s_ka_status;
+static uint32_t s_ka_cid;
+static uint32_t s_ka_last_ms;
 
 static void write_be32(uint8_t *p, uint32_t v)
 {
@@ -24,6 +30,14 @@ static void write_be32(uint8_t *p, uint32_t v)
     p[1] = (uint8_t)((v >> 16) & 0xffu);
     p[2] = (uint8_t)((v >> 8) & 0xffu);
     p[3] = (uint8_t)(v & 0xffu);
+}
+
+static uint32_t now_ms(void)
+{
+    if (s_millis != NULL) {
+        return s_millis();
+    }
+    return 0;
 }
 
 static void send_packet(const uint8_t pkt[CTAPHID_PACKET_SIZE])
@@ -141,6 +155,8 @@ static void handle_init_cmd(uint32_t req_cid, const uint8_t *payload, uint16_t b
     resp[15] = CTAPHID_DEVICE_VERSION_BUILD;
     resp[16] = (uint8_t)(CTAPHID_CAPABILITY_WINK | CTAPHID_CAPABILITY_CBOR);
 
+    s_ka_cid = new_cid;
+
     uint8_t pkt[CTAPHID_PACKET_SIZE];
     ctaphid_build_init(pkt, CTAPHID_BROADCAST_CID, CTAPHID_INIT, 17, resp, sizeof(resp));
     send_packet(pkt);
@@ -195,6 +211,8 @@ static void begin_or_continue_init(const ctaphid_packet_view_t *view)
         return;
     }
 
+    s_ka_cid = view->cid;
+
     size_t first = view->bcnt < CTAPHID_INIT_PAYLOAD ? view->bcnt : CTAPHID_INIT_PAYLOAD;
     memcpy(s_rx_buf, view->payload, first);
     s_rx_owner = idx;
@@ -244,9 +262,14 @@ void ctaphid_init(void)
 {
     memset(s_channels, 0, sizeof(s_channels));
     s_send = NULL;
+    s_millis = NULL;
     s_next_cid = 1u;
     s_rx_owner = -1;
     memset(s_rx_buf, 0, sizeof(s_rx_buf));
+    s_ka_armed = 0;
+    s_ka_status = 0;
+    s_ka_cid = CTAPHID_BROADCAST_CID;
+    s_ka_last_ms = 0;
 }
 
 void ctaphid_set_send_function(ctaphid_send_fn fn)
@@ -254,18 +277,39 @@ void ctaphid_set_send_function(ctaphid_send_fn fn)
     s_send = fn;
 }
 
+void ctaphid_set_millis_function(ctaphid_millis_fn fn)
+{
+    s_millis = fn;
+}
+
 void ctaphid_task(void)
 {
-    /* Keep-alive scheduling lands in a later task. */
+    if (!s_ka_armed) {
+        return;
+    }
+
+    uint32_t now = now_ms();
+    if ((uint32_t)(now - s_ka_last_ms) < CTAPHID_KEEPALIVE_MS) {
+        return;
+    }
+
+    uint8_t pkt[CTAPHID_PACKET_SIZE];
+    ctaphid_build_init(pkt, s_ka_cid, CTAPHID_KEEPALIVE, 1, &s_ka_status, 1);
+    send_packet(pkt);
+    s_ka_last_ms = now;
 }
 
 void ctaphid_keepalive_arm(uint8_t status_byte)
 {
-    (void)status_byte;
+    s_ka_armed = 1;
+    s_ka_status = status_byte;
+    /* Next keep-alive is due after one full interval from arm time. */
+    s_ka_last_ms = now_ms();
 }
 
 void ctaphid_keepalive_disarm(void)
 {
+    s_ka_armed = 0;
 }
 
 void ctaphid_on_hid_report_out(const uint8_t report[CTAPHID_PACKET_SIZE])

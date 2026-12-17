@@ -41,6 +41,11 @@ void tud_hid_report_complete_cb(uint8_t instance, uint8_t const *report, uint16_
     ctaphid_usb_flush();
 }
 
+static uint32_t pico_millis(void)
+{
+    return to_ms_since_boot(get_absolute_time());
+}
+
 int main(void)
 {
     /* Production path: HID-only TinyUSB device (no CDC stdio). */
@@ -52,6 +57,7 @@ int main(void)
 
     ctaphid_init();
     ctaphid_set_send_function(ctaphid_usb_send);
+    ctaphid_set_millis_function(pico_millis);
 
     for (;;) {
         tud_task();

@@ -78,6 +78,9 @@ void ctaphid_on_hid_report_out(const uint8_t report[CTAPHID_PACKET_SIZE]);
 typedef void (*ctaphid_send_fn)(const uint8_t report[CTAPHID_PACKET_SIZE]);
 void ctaphid_set_send_function(ctaphid_send_fn fn);
 
+typedef uint32_t (*ctaphid_millis_fn)(void);
+void ctaphid_set_millis_function(ctaphid_millis_fn fn);
+
 void ctaphid_keepalive_arm(uint8_t status_byte);
 void ctaphid_keepalive_disarm(void);
 
