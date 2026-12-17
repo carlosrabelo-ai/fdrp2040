@@ -17,6 +17,7 @@ pico_sdk_init()
 add_executable(fdrp2040
     src/main.c
     src/usb/tusb_config_check.c
+    src/usb/usb_descriptors.c
 )
 
 target_compile_definitions(fdrp2040 PRIVATE
@@ -31,6 +32,8 @@ target_include_directories(fdrp2040 PRIVATE
 
 target_link_libraries(fdrp2040
     pico_stdlib
+    pico_unique_id
+    tinyusb_device
 )
 
 pico_enable_stdio_usb(fdrp2040 0)

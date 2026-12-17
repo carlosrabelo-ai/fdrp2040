@@ -1,0 +1,16 @@
+#ifndef FDRP2040_USB_DESCRIPTORS_H_
+#define FDRP2040_USB_DESCRIPTORS_H_
+
+#include <stdint.h>
+
+#ifndef FDRP2040_USB_VID
+#define FDRP2040_USB_VID 0x1209
+#endif
+
+#ifndef FDRP2040_USB_PID
+#define FDRP2040_USB_PID 0x0001
+#endif
+
+#define FDRP2040_USB_PRODUCT_STRING "fdrp2040 FIDO2 Key"
+
+#endif /* FDRP2040_USB_DESCRIPTORS_H_ */
