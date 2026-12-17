@@ -6,6 +6,9 @@ set(FDRP2040_USB_VID "0x1209" CACHE STRING "USB Vendor ID")
 set(FDRP2040_USB_PID "0x0001" CACHE STRING "USB Product ID")
 set(FDRP2040_UP_GPIO "-1" CACHE STRING "User-presence GPIO (-1 = BOOTSEL)")
 
+# MbedTLS config filename; include path added on the firmware target.
+set(PICO_MBEDTLS_CONFIG_FILE "mbedtls_config.h")
+
 include(pico_sdk_import.cmake)
 
 project(fdrp2040 C CXX ASM)
@@ -27,6 +30,7 @@ add_executable(fdrp2040
     ${FDRP2040_SRC_DIR}/flash/crc32.c
     ${FDRP2040_SRC_DIR}/flash/flash_kv.c
     ${FDRP2040_SRC_DIR}/board/user_presence.c
+    ${FDRP2040_SRC_DIR}/crypto/crypto_hal.c
     ${MICRO_ECC_DIR}/uECC.c
 )
 
@@ -47,6 +51,7 @@ target_compile_definitions(fdrp2040 PRIVATE
 target_include_directories(fdrp2040 PRIVATE
     ${FDRP2040_SRC_DIR}
     ${FDRP2040_SRC_DIR}/usb
+    ${FDRP2040_SRC_DIR}/crypto
     ${MICRO_ECC_DIR}
 )
 
@@ -55,6 +60,7 @@ target_link_libraries(fdrp2040
     pico_unique_id
     pico_rand
     hardware_flash
+    pico_mbedtls
     tinyusb_device
 )
 

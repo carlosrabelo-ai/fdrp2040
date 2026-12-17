@@ -141,7 +141,7 @@ Check a box only in the change that implements that task. One change implements 
 - [x] 004.3 Boot self-test — run flash+RNG self-test at boot with LED pass/fail patterns; locked by hardware observation per `demos/milestone2_check.md`.
 - [x] 004.4 User presence — implement BOOTSEL/GPIO debounce and `up_wink`; wire `CTAPHID_WINK` to `up_wink`; locked by hardware wink check.
 - [x] 004.5 Vendor micro-ecc — vendor `third_party/micro-ecc` and link `uECC_secp256r1` into the firmware target; locked by `make build`.
-- [ ] 004.6 SHA-256 and HMAC-SHA256 — implement wrappers on MbedTLS; locked by `test_crypto_sha256_vectors` and `test_crypto_hmac_sha256_vectors`.
+- [x] 004.6 SHA-256 and HMAC-SHA256 — implement wrappers on MbedTLS; locked by `test_crypto_sha256_vectors` and `test_crypto_hmac_sha256_vectors`.
 - [ ] 004.7 AES-256-CBC — implement encrypt/decrypt wrappers; locked by `test_crypto_aes256_cbc_roundtrip`.
 - [ ] 004.8 P-256 and CSPRNG — implement keygen, ECDSA, ECDH, and `crypto_random`; locked by `test_crypto_p256_sign_verify` and `make quality`.
 - [ ] 004.9 Milestone 2 demo — add `demos/milestone2_check.md`; locked by file presence matching Acceptance.
