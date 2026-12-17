@@ -49,6 +49,28 @@ extern "C" {
 #define CTAPHID_KEEPALIVE_STATUS_PROCESSING    0x01
 #define CTAPHID_KEEPALIVE_STATUS_UPNEEDED      0x02
 
+typedef struct {
+    uint32_t cid;
+    int is_init;
+    uint8_t cmd;  /* command without type bit (INIT) or seq (CONT) */
+    uint16_t bcnt;
+    const uint8_t *payload;
+    size_t payload_len;
+} ctaphid_packet_view_t;
+
+/* Returns 0 on success, -1 if the packet type/layout is invalid. */
+int ctaphid_parse_packet(const uint8_t pkt[CTAPHID_PACKET_SIZE], ctaphid_packet_view_t *out);
+
+void ctaphid_build_init(uint8_t pkt[CTAPHID_PACKET_SIZE], uint32_t cid, uint8_t cmd,
+                        uint16_t bcnt, const uint8_t *payload, size_t payload_len);
+
+void ctaphid_build_cont(uint8_t pkt[CTAPHID_PACKET_SIZE], uint32_t cid, uint8_t seq,
+                        const uint8_t *payload, size_t payload_len);
+
+/* Write INIT+CONT frames for msg into out[]. Returns packet count, or 0 on error. */
+size_t ctaphid_fragment(uint32_t cid, uint8_t cmd, const uint8_t *msg, size_t msg_len,
+                        uint8_t out[][CTAPHID_PACKET_SIZE], size_t out_cap);
+
 void ctaphid_init(void);
 void ctaphid_task(void);
 void ctaphid_on_hid_report_out(const uint8_t report[CTAPHID_PACKET_SIZE]);

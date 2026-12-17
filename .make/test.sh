@@ -22,7 +22,9 @@ if [[ ${#TEST_SRCS[@]} -eq 0 ]]; then
 	exit 1
 fi
 
+mapfile -t HOST_C_SRCS < <(find "$SRC_DIR/ctaphid" -maxdepth 1 -name 'ctaphid_frame.c' -print | LC_ALL=C sort)
+
 mkdir -p "$BUILD_DIR"
-$CXX $CXXFLAGS "${TEST_SRCS[@]}" -o "$BUILD_DIR/${BINARY_NAME}-tests"
+$CXX $CXXFLAGS "${TEST_SRCS[@]}" "${HOST_C_SRCS[@]}" -o "$BUILD_DIR/${BINARY_NAME}-tests"
 echo "Running tests..."
 exec "$BUILD_DIR/${BINARY_NAME}-tests" "$@"
