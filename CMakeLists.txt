@@ -20,6 +20,7 @@ pico_sdk_init()
 
 set(FDRP2040_SRC_DIR ${CMAKE_CURRENT_LIST_DIR}/fdrp2040/src)
 set(MICRO_ECC_DIR ${CMAKE_CURRENT_LIST_DIR}/third_party/micro-ecc)
+set(QCBOR_DIR ${CMAKE_CURRENT_LIST_DIR}/third_party/qcbor)
 
 add_executable(fdrp2040
     ${FDRP2040_SRC_DIR}/main.c
@@ -32,6 +33,11 @@ add_executable(fdrp2040
     ${FDRP2040_SRC_DIR}/board/user_presence.c
     ${FDRP2040_SRC_DIR}/crypto/crypto_hal.c
     ${MICRO_ECC_DIR}/uECC.c
+    ${QCBOR_DIR}/src/UsefulBuf.c
+    ${QCBOR_DIR}/src/qcbor_encode.c
+    ${QCBOR_DIR}/src/qcbor_decode.c
+    ${QCBOR_DIR}/src/qcbor_err_to_str.c
+    ${QCBOR_DIR}/src/ieee754.c
 )
 
 target_compile_definitions(fdrp2040 PRIVATE
@@ -46,6 +52,11 @@ target_compile_definitions(fdrp2040 PRIVATE
     uECC_SUPPORTS_secp256r1=1
     uECC_SUPPORTS_secp256k1=0
     uECC_SUPPORT_COMPRESSED_POINT=0
+    # QCBOR: caller-owned buffers only; no string allocator / malloc path.
+    USEFULBUF_DISABLE_ALL_FLOAT
+    QCBOR_DISABLE_PREFERRED_FLOAT
+    QCBOR_DISABLE_FLOAT_HW_USE
+    QCBOR_DISABLE_INDEFINITE_LENGTH_STRINGS
 )
 
 target_include_directories(fdrp2040 PRIVATE
@@ -53,6 +64,8 @@ target_include_directories(fdrp2040 PRIVATE
     ${FDRP2040_SRC_DIR}/usb
     ${FDRP2040_SRC_DIR}/crypto
     ${MICRO_ECC_DIR}
+    ${QCBOR_DIR}/inc
+    ${QCBOR_DIR}/src
 )
 
 target_link_libraries(fdrp2040
