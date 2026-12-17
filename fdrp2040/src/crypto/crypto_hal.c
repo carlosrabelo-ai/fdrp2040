@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "mbedtls/aes.h"
 #include "mbedtls/md.h"
 #include "mbedtls/sha256.h"
 
@@ -69,23 +70,49 @@ int crypto_hmac_sha256(const uint8_t *key, size_t key_len, const uint8_t *in, si
 int crypto_aes256_cbc_encrypt(const uint8_t key[32], const uint8_t iv[16], const uint8_t *in,
                               size_t len, uint8_t *out)
 {
-    (void)key;
-    (void)iv;
-    (void)in;
-    (void)len;
-    (void)out;
-    return -1;
+    if (key == NULL || iv == NULL || out == NULL || (in == NULL && len > 0)) {
+        return -1;
+    }
+    if ((len % 16u) != 0u) {
+        return -1;
+    }
+
+    mbedtls_aes_context ctx;
+    uint8_t iv_copy[16];
+    memcpy(iv_copy, iv, sizeof(iv_copy));
+
+    mbedtls_aes_init(&ctx);
+    if (mbedtls_aes_setkey_enc(&ctx, key, 256) != 0) {
+        mbedtls_aes_free(&ctx);
+        return -1;
+    }
+    int rc = mbedtls_aes_crypt_cbc(&ctx, MBEDTLS_AES_ENCRYPT, len, iv_copy, in, out);
+    mbedtls_aes_free(&ctx);
+    return rc == 0 ? 0 : -1;
 }
 
 int crypto_aes256_cbc_decrypt(const uint8_t key[32], const uint8_t iv[16], const uint8_t *in,
                               size_t len, uint8_t *out)
 {
-    (void)key;
-    (void)iv;
-    (void)in;
-    (void)len;
-    (void)out;
-    return -1;
+    if (key == NULL || iv == NULL || out == NULL || (in == NULL && len > 0)) {
+        return -1;
+    }
+    if ((len % 16u) != 0u) {
+        return -1;
+    }
+
+    mbedtls_aes_context ctx;
+    uint8_t iv_copy[16];
+    memcpy(iv_copy, iv, sizeof(iv_copy));
+
+    mbedtls_aes_init(&ctx);
+    if (mbedtls_aes_setkey_dec(&ctx, key, 256) != 0) {
+        mbedtls_aes_free(&ctx);
+        return -1;
+    }
+    int rc = mbedtls_aes_crypt_cbc(&ctx, MBEDTLS_AES_DECRYPT, len, iv_copy, in, out);
+    mbedtls_aes_free(&ctx);
+    return rc == 0 ? 0 : -1;
 }
 
 int crypto_ecdsa_p256_sign(const uint8_t priv[32], const uint8_t hash[32], uint8_t sig_rs[64])

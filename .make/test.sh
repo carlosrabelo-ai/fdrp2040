@@ -45,6 +45,7 @@ MBEDTLS_CFLAGS=(
 	"-DMBEDTLS_CONFIG_FILE=\"crypto/mbedtls_config_host.h\""
 )
 MBEDTLS_SRCS=(
+	"$MBEDTLS_DIR/library/aes.c"
 	"$MBEDTLS_DIR/library/sha256.c"
 	"$MBEDTLS_DIR/library/md.c"
 	"$MBEDTLS_DIR/library/platform_util.c"
