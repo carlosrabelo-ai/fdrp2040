@@ -1,6 +1,6 @@
 # 005 — CTAP2 core credentials
 
-- Status: `implementing`
+- Status: `done`
 - Depends on: `001`, `002`, `003`, `004`
 
 ## Goal
@@ -159,4 +159,4 @@ Check a box only in the change that implements that task. One change implements 
 - [x] 005.5 Credential derivation — implement non-resident credential ID layout and HMAC key derivation; locked by `test_cred_derive_deterministic`.
 - [x] 005.6 MakeCredential non-resident — implement `0x01` with UP, packed self-attestation, rk rejected; locked by `test_make_credential_reject_rk` and hardware `fido2-cred`.
 - [x] 005.7 GetAssertion — implement `0x02` with allowList, global `sign_count`, UP, and signature; locked by hardware `fido2-assert` and `make quality`.
-- [ ] 005.8 Milestone 3 demo notes — add `demos/milestone3_ctap2.md` listing `fido2-token -I`, `fido2-cred`, and `fido2-assert` commands; locked by file presence matching Acceptance.
+- [x] 005.8 Milestone 3 demo notes — add `demos/milestone3_ctap2.md` listing `fido2-token -I`, `fido2-cred`, and `fido2-assert` commands; locked by file presence matching Acceptance.
