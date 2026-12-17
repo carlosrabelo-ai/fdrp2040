@@ -23,6 +23,7 @@ add_executable(fdrp2040
     ${FDRP2040_SRC_DIR}/ctaphid/ctaphid_frame.c
     ${FDRP2040_SRC_DIR}/ctaphid/ctaphid.c
     ${FDRP2040_SRC_DIR}/flash/crc32.c
+    ${FDRP2040_SRC_DIR}/flash/flash_kv.c
 )
 
 target_compile_definitions(fdrp2040 PRIVATE
@@ -38,6 +39,7 @@ target_include_directories(fdrp2040 PRIVATE
 target_link_libraries(fdrp2040
     pico_stdlib
     pico_unique_id
+    hardware_flash
     tinyusb_device
 )
 

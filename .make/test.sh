@@ -25,7 +25,8 @@ fi
 mapfile -t HOST_C_SRCS < <(
 	{
 		find "$SRC_DIR/ctaphid" -maxdepth 1 -name '*.c' -print
-		find "$SRC_DIR/flash" -maxdepth 1 -name '*.c' -print
+		# flash_kv.c is Pico/XIP-only; host tests link CRC helpers only.
+		find "$SRC_DIR/flash" -maxdepth 1 -name 'crc32.c' -print
 	} | LC_ALL=C sort
 )
 
