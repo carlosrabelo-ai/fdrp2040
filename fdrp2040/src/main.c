@@ -1,10 +1,10 @@
 #include "board/user_presence.h"
 #include "ctaphid/ctaphid.h"
+#include "crypto/crypto_hal.h"
 #include "flash/flash_kv.h"
 
 #include <string.h>
 
-#include "pico/rand.h"
 #include "pico/stdlib.h"
 #include "tusb.h"
 
@@ -74,17 +74,15 @@ static void led_pass_double_blink(void)
     }
 }
 
-/*
- * Flash + RNG boot self-test (Milestone 2). Uses pico/rand until crypto_hal
- * provides crypto_init/crypto_random in a later task.
- */
+/* Flash + RNG boot self-test (Milestone 2). */
 static void boot_self_test(void)
 {
     flash_kv_init();
 
-    uint32_t nonce = get_rand_32();
     uint8_t nonce_bytes[4];
-    memcpy(nonce_bytes, &nonce, sizeof(nonce_bytes));
+    if (crypto_random(nonce_bytes, sizeof(nonce_bytes)) != 0) {
+        led_fail_blink_forever();
+    }
 
     if (flash_kv_set("selftest", nonce_bytes, sizeof(nonce_bytes)) != FLASH_KV_OK) {
         led_fail_blink_forever();
@@ -104,6 +102,7 @@ static void boot_self_test(void)
 int main(void)
 {
     up_init();
+    crypto_init();
     boot_self_test();
 
     /* Production path: HID-only TinyUSB device (no CDC stdio). */

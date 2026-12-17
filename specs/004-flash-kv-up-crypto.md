@@ -143,5 +143,5 @@ Check a box only in the change that implements that task. One change implements 
 - [x] 004.5 Vendor micro-ecc — vendor `third_party/micro-ecc` and link `uECC_secp256r1` into the firmware target; locked by `make build`.
 - [x] 004.6 SHA-256 and HMAC-SHA256 — implement wrappers on MbedTLS; locked by `test_crypto_sha256_vectors` and `test_crypto_hmac_sha256_vectors`.
 - [x] 004.7 AES-256-CBC — implement encrypt/decrypt wrappers; locked by `test_crypto_aes256_cbc_roundtrip`.
-- [ ] 004.8 P-256 and CSPRNG — implement keygen, ECDSA, ECDH, and `crypto_random`; locked by `test_crypto_p256_sign_verify` and `make quality`.
+- [x] 004.8 P-256 and CSPRNG — implement keygen, ECDSA, ECDH, and `crypto_random`; locked by `test_crypto_p256_sign_verify` and `make quality`.
 - [ ] 004.9 Milestone 2 demo — add `demos/milestone2_check.md`; locked by file presence matching Acceptance.

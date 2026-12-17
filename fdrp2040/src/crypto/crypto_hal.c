@@ -5,14 +5,22 @@
 #include "mbedtls/aes.h"
 #include "mbedtls/md.h"
 #include "mbedtls/sha256.h"
+#include "uECC.h"
 
 #if defined(PICO_BOARD)
 #include "pico/rand.h"
+#else
+#include <stdio.h>
 #endif
+
+static int uecc_rng_bridge(uint8_t *dest, unsigned size)
+{
+    return crypto_random(dest, size) == 0 ? 1 : 0;
+}
 
 void crypto_init(void)
 {
-    /* CSPRNG seeding is completed in a later task; SHA/HMAC need no seed. */
+    uECC_set_rng(uecc_rng_bridge);
 }
 
 int crypto_random(uint8_t *out, size_t len)
@@ -33,9 +41,13 @@ int crypto_random(uint8_t *out, size_t len)
     }
     return 0;
 #else
-    (void)out;
-    (void)len;
-    return -1;
+    FILE *f = fopen("/dev/urandom", "rb");
+    if (f == NULL) {
+        return -1;
+    }
+    size_t n = fread(out, 1, len, f);
+    fclose(f);
+    return n == len ? 0 : -1;
 #endif
 }
 
@@ -117,32 +129,49 @@ int crypto_aes256_cbc_decrypt(const uint8_t key[32], const uint8_t iv[16], const
 
 int crypto_ecdsa_p256_sign(const uint8_t priv[32], const uint8_t hash[32], uint8_t sig_rs[64])
 {
-    (void)priv;
-    (void)hash;
-    (void)sig_rs;
-    return -1;
+    if (priv == NULL || hash == NULL || sig_rs == NULL) {
+        return -1;
+    }
+    if (!uECC_sign(priv, hash, 32, sig_rs, uECC_secp256r1())) {
+        return -1;
+    }
+    return 0;
 }
 
 int crypto_ecdsa_p256_verify(const uint8_t pub[64], const uint8_t hash[32],
                              const uint8_t sig_rs[64])
 {
-    (void)pub;
-    (void)hash;
-    (void)sig_rs;
-    return -1;
+    if (pub == NULL || hash == NULL || sig_rs == NULL) {
+        return -1;
+    }
+    if (!uECC_verify(pub, hash, 32, sig_rs, uECC_secp256r1())) {
+        return -1;
+    }
+    return 0;
 }
 
 int crypto_ecdh_p256(const uint8_t priv[32], const uint8_t peer_pub[64], uint8_t shared_xy[64])
 {
-    (void)priv;
-    (void)peer_pub;
-    (void)shared_xy;
-    return -1;
+    if (priv == NULL || peer_pub == NULL || shared_xy == NULL) {
+        return -1;
+    }
+
+    /* micro-ecc returns the shared point X coordinate (32 bytes). */
+    memset(shared_xy, 0, 64);
+    if (!uECC_shared_secret(peer_pub, priv, shared_xy, uECC_secp256r1())) {
+        return -1;
+    }
+    return 0;
 }
 
 int crypto_p256_keypair(uint8_t priv[32], uint8_t pub[64])
 {
-    (void)priv;
-    (void)pub;
-    return -1;
+    if (priv == NULL || pub == NULL) {
+        return -1;
+    }
+    /* uECC_make_key writes public then private. */
+    if (!uECC_make_key(pub, priv, uECC_secp256r1())) {
+        return -1;
+    }
+    return 0;
 }

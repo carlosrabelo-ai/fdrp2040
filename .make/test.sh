@@ -40,9 +40,20 @@ if [[ -z "$PICO_SDK_PATH" || ! -d "$PICO_SDK_PATH/lib/mbedtls" ]]; then
 	exit 1
 fi
 MBEDTLS_DIR="$PICO_SDK_PATH/lib/mbedtls"
+MICRO_ECC_DIR="$REPO_ROOT/third_party/micro-ecc"
 MBEDTLS_CFLAGS=(
 	"-I$MBEDTLS_DIR/include"
 	"-DMBEDTLS_CONFIG_FILE=\"crypto/mbedtls_config_host.h\""
+)
+UECC_CFLAGS=(
+	"-I$MICRO_ECC_DIR"
+	"-DuECC_OPTIMIZATION_LEVEL=2"
+	"-DuECC_SUPPORTS_secp160r1=0"
+	"-DuECC_SUPPORTS_secp192r1=0"
+	"-DuECC_SUPPORTS_secp224r1=0"
+	"-DuECC_SUPPORTS_secp256r1=1"
+	"-DuECC_SUPPORTS_secp256k1=0"
+	"-DuECC_SUPPORT_COMPRESSED_POINT=0"
 )
 MBEDTLS_SRCS=(
 	"$MBEDTLS_DIR/library/aes.c"
@@ -51,18 +62,23 @@ MBEDTLS_SRCS=(
 	"$MBEDTLS_DIR/library/platform_util.c"
 	"$MBEDTLS_DIR/library/platform.c"
 )
+UECC_SRCS=("$MICRO_ECC_DIR/uECC.c")
 
 mkdir -p "$BUILD_DIR" "$OBJ_DIR"
 OBJS=()
 
-for src in "${HOST_C_SRCS[@]}" "${MBEDTLS_SRCS[@]}"; do
+for src in "${HOST_C_SRCS[@]}" "${MBEDTLS_SRCS[@]}" "${UECC_SRCS[@]}"; do
 	base="$(basename "$src" .c)"
 	obj="$OBJ_DIR/${base}.o"
-	$CC $CFLAGS "${MBEDTLS_CFLAGS[@]}" -c "$src" -o "$obj"
+	extra=()
+	if [[ "$src" == *"/micro-ecc/"* || "$src" == *"/crypto/crypto_hal.c" ]]; then
+		extra=("${UECC_CFLAGS[@]}")
+	fi
+	$CC $CFLAGS "${MBEDTLS_CFLAGS[@]}" "${extra[@]}" -c "$src" -o "$obj"
 	OBJS+=("$obj")
 done
 
-$CXX $CXXFLAGS "${MBEDTLS_CFLAGS[@]}" "${TEST_SRCS[@]}" "${OBJS[@]}" \
+$CXX $CXXFLAGS "${MBEDTLS_CFLAGS[@]}" "${UECC_CFLAGS[@]}" "${TEST_SRCS[@]}" "${OBJS[@]}" \
 	-o "$BUILD_DIR/${BINARY_NAME}-tests"
 echo "Running tests..."
 exec "$BUILD_DIR/${BINARY_NAME}-tests" "$@"
