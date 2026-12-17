@@ -16,6 +16,7 @@ set(CMAKE_CXX_STANDARD 17)
 pico_sdk_init()
 
 set(FDRP2040_SRC_DIR ${CMAKE_CURRENT_LIST_DIR}/fdrp2040/src)
+set(MICRO_ECC_DIR ${CMAKE_CURRENT_LIST_DIR}/third_party/micro-ecc)
 
 add_executable(fdrp2040
     ${FDRP2040_SRC_DIR}/main.c
@@ -26,17 +27,27 @@ add_executable(fdrp2040
     ${FDRP2040_SRC_DIR}/flash/crc32.c
     ${FDRP2040_SRC_DIR}/flash/flash_kv.c
     ${FDRP2040_SRC_DIR}/board/user_presence.c
+    ${MICRO_ECC_DIR}/uECC.c
 )
 
 target_compile_definitions(fdrp2040 PRIVATE
     FDRP2040_USB_VID=${FDRP2040_USB_VID}
     FDRP2040_USB_PID=${FDRP2040_USB_PID}
     FDRP2040_UP_GPIO=${FDRP2040_UP_GPIO}
+    uECC_PLATFORM=4
+    uECC_OPTIMIZATION_LEVEL=2
+    uECC_SUPPORTS_secp160r1=0
+    uECC_SUPPORTS_secp192r1=0
+    uECC_SUPPORTS_secp224r1=0
+    uECC_SUPPORTS_secp256r1=1
+    uECC_SUPPORTS_secp256k1=0
+    uECC_SUPPORT_COMPRESSED_POINT=0
 )
 
 target_include_directories(fdrp2040 PRIVATE
     ${FDRP2040_SRC_DIR}
     ${FDRP2040_SRC_DIR}/usb
+    ${MICRO_ECC_DIR}
 )
 
 target_link_libraries(fdrp2040
