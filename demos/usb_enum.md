@@ -11,13 +11,17 @@ Confirm that a flashed `fdrp2040` board appears as a FIDO HID device.
    make build
    ```
 
-2. Hold the board `BOOTSEL` button, plug USB, then copy the UF2:
+2. Hold the board `BOOTSEL` button, plug USB, then copy the UF2 with either helper:
 
    ```bash
-   cp build/fdrp2040.uf2 /media/$USER/RPI-RP2/
+   make flash UF2_MOUNT=/media/$USER/RPI-RP2
+   # or:
+   make run -- /media/$USER/RPI-RP2
+   # or manually:
+   cp bin/fdrp2040.uf2 /media/$USER/RPI-RP2/
    ```
 
-   Or, if the mass-storage mount path differs on your host, copy `bin/fdrp2040.uf2` (or `build/fdrp2040.uf2`) to that volume.
+   Without a mount path, `make flash` prints usage and exits 0 (safe when no board is attached).
 
 3. The board resets and should re-enumerate as a normal USB device (not `RPI-RP2`).
 

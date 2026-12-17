@@ -1,6 +1,6 @@
 # 002 — Test infrastructure
 
-- Status: `specified`
+- Status: `done`
 - Depends on: `001`
 
 ## Goal
@@ -89,4 +89,4 @@ Check a box only in the change that implements that task. One change implements 
 - [x] 002.2 Smoke test — add `harness smoke` and ensure the runner executes it; locked by running the host binary exit 0.
 - [x] 002.3 `make test` — wire `.make/test.sh` and Makefile `test` target to build and execute the host runner; locked by `make test` exit 0.
 - [x] 002.4 `make quality` — add `.make/quality.sh` running tests then firmware build; locked by `make quality` exit 0.
-- [ ] 002.5 Flash helper — document `make run` / flash-helper usage (UF2 copy via `bin/fdrp2040`); locked by helper presence after `make build` without breaking `make quality`.
+- [x] 002.5 Flash helper — document `make run` / flash-helper usage (UF2 copy via `bin/fdrp2040`); locked by helper presence after `make build` without breaking `make quality`.

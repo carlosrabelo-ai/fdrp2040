@@ -47,7 +47,7 @@ Gates:
 | --- | --- | --- | --- |
 | 000 | `done` | none | [Constitution](000-constitution.md) |
 | 001 | `done` | 000 | [Foundation](001-foundation.md) |
-| 002 | `specified` | 001 | [Test infrastructure](002-test-infrastructure.md) |
+| 002 | `done` | 001 | [Test infrastructure](002-test-infrastructure.md) |
 | 003 | `specified` | 001, 002 | [CTAPHID transport](003-ctaphid-transport.md) |
 | 004 | `specified` | 001, 002, 003 | [Flash KV, user presence, and crypto HAL](004-flash-kv-up-crypto.md) |
 | 005 | `specified` | 001, 002, 003, 004 | [CTAP2 core credentials](005-ctap2-core.md) |

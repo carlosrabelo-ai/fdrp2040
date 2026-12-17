@@ -2,7 +2,7 @@ MAKEFLAGS += --no-print-directory
 
 .DEFAULT_GOAL := help
 
-.PHONY: build check clean deb fmt help install lint package quality run setup test uninstall
+.PHONY: build check clean deb flash fmt help install lint package quality run setup test uninstall
 
 help: ## Show available targets
 	@$(MAKE) -C fdrp2040 help
@@ -13,8 +13,11 @@ setup: ## Download dependencies (e.g. Catch2 header)
 build: ## Build firmware (UF2/ELF) via Pico SDK
 	@$(MAKE) -C fdrp2040 build
 
-run: ## Show flash helper usage
+run: ## Run flash helper (optional mount path)
 	@$(MAKE) -C fdrp2040 run
+
+flash: ## Copy UF2 to UF2_MOUNT or print usage
+	@$(MAKE) -C fdrp2040 flash
 
 test: ## Build and run host tests
 	@$(MAKE) -C fdrp2040 test
