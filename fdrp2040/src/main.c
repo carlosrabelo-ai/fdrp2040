@@ -1,3 +1,4 @@
+#include "board/user_presence.h"
 #include "ctaphid/ctaphid.h"
 #include "flash/flash_kv.h"
 
@@ -45,15 +46,12 @@ void tud_hid_report_complete_cb(uint8_t instance, uint8_t const *report, uint16_
 
 static uint32_t pico_millis(void)
 {
-    return to_ms_since_boot(get_absolute_time());
+    return up_millis_since_boot();
 }
 
-/* Stub until board/user_presence provides up_wink. */
-static void board_wink_stub(void)
+static void ctaphid_wink_bridge(void)
 {
-    static int led_on;
-    led_on = !led_on;
-    gpio_put(PICO_DEFAULT_LED_PIN, led_on ? 1 : 0);
+    up_wink(250);
 }
 
 static void led_fail_blink_forever(void)
@@ -105,10 +103,7 @@ static void boot_self_test(void)
 
 int main(void)
 {
-    gpio_init(PICO_DEFAULT_LED_PIN);
-    gpio_set_dir(PICO_DEFAULT_LED_PIN, GPIO_OUT);
-    gpio_put(PICO_DEFAULT_LED_PIN, 0);
-
+    up_init();
     boot_self_test();
 
     /* Production path: HID-only TinyUSB device (no CDC stdio). */
@@ -121,11 +116,12 @@ int main(void)
     ctaphid_init();
     ctaphid_set_send_function(ctaphid_usb_send);
     ctaphid_set_millis_function(pico_millis);
-    ctaphid_set_wink_function(board_wink_stub);
+    ctaphid_set_wink_function(ctaphid_wink_bridge);
 
     for (;;) {
         tud_task();
         ctaphid_usb_flush();
         ctaphid_task();
+        (void)up_button_is_pressed(); /* advance debounce while idle */
     }
 }
