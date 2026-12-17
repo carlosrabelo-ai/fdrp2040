@@ -31,6 +31,7 @@ mapfile -t HOST_C_SRCS < <(
 		# flash_kv.c is Pico/XIP-only; host tests link CRC helpers only.
 		find "$SRC_DIR/flash" -maxdepth 1 -name 'crc32.c' -print
 		echo "$SRC_DIR/crypto/crypto_hal.c"
+		find "$SRC_DIR/ctap2" -maxdepth 1 -name '*.c' -print
 	} | LC_ALL=C sort
 )
 
@@ -41,6 +42,7 @@ if [[ -z "$PICO_SDK_PATH" || ! -d "$PICO_SDK_PATH/lib/mbedtls" ]]; then
 fi
 MBEDTLS_DIR="$PICO_SDK_PATH/lib/mbedtls"
 MICRO_ECC_DIR="$REPO_ROOT/third_party/micro-ecc"
+QCBOR_DIR="$REPO_ROOT/third_party/qcbor"
 MBEDTLS_CFLAGS=(
 	"-I$MBEDTLS_DIR/include"
 	"-DMBEDTLS_CONFIG_FILE=\"crypto/mbedtls_config_host.h\""
@@ -55,6 +57,14 @@ UECC_CFLAGS=(
 	"-DuECC_SUPPORTS_secp256k1=0"
 	"-DuECC_SUPPORT_COMPRESSED_POINT=0"
 )
+QCBOR_CFLAGS=(
+	"-I$QCBOR_DIR/inc"
+	"-I$QCBOR_DIR/src"
+	"-DUSEFULBUF_DISABLE_ALL_FLOAT"
+	"-DQCBOR_DISABLE_PREFERRED_FLOAT"
+	"-DQCBOR_DISABLE_FLOAT_HW_USE"
+	"-DQCBOR_DISABLE_INDEFINITE_LENGTH_STRINGS"
+)
 MBEDTLS_SRCS=(
 	"$MBEDTLS_DIR/library/aes.c"
 	"$MBEDTLS_DIR/library/sha256.c"
@@ -63,22 +73,33 @@ MBEDTLS_SRCS=(
 	"$MBEDTLS_DIR/library/platform.c"
 )
 UECC_SRCS=("$MICRO_ECC_DIR/uECC.c")
+QCBOR_SRCS=(
+	"$QCBOR_DIR/src/UsefulBuf.c"
+	"$QCBOR_DIR/src/qcbor_encode.c"
+	"$QCBOR_DIR/src/qcbor_decode.c"
+	"$QCBOR_DIR/src/qcbor_err_to_str.c"
+	"$QCBOR_DIR/src/ieee754.c"
+)
 
 mkdir -p "$BUILD_DIR" "$OBJ_DIR"
 OBJS=()
 
-for src in "${HOST_C_SRCS[@]}" "${MBEDTLS_SRCS[@]}" "${UECC_SRCS[@]}"; do
+for src in "${HOST_C_SRCS[@]}" "${MBEDTLS_SRCS[@]}" "${UECC_SRCS[@]}" "${QCBOR_SRCS[@]}"; do
 	base="$(basename "$src" .c)"
 	obj="$OBJ_DIR/${base}.o"
 	extra=()
 	if [[ "$src" == *"/micro-ecc/"* || "$src" == *"/crypto/crypto_hal.c" ]]; then
 		extra=("${UECC_CFLAGS[@]}")
 	fi
+	if [[ "$src" == *"/qcbor/"* || "$src" == *"/ctap2/"* ]]; then
+		extra+=("${QCBOR_CFLAGS[@]}")
+	fi
 	$CC $CFLAGS "${MBEDTLS_CFLAGS[@]}" "${extra[@]}" -c "$src" -o "$obj"
 	OBJS+=("$obj")
 done
 
-$CXX $CXXFLAGS "${MBEDTLS_CFLAGS[@]}" "${UECC_CFLAGS[@]}" "${TEST_SRCS[@]}" "${OBJS[@]}" \
+$CXX $CXXFLAGS "${MBEDTLS_CFLAGS[@]}" "${UECC_CFLAGS[@]}" "${QCBOR_CFLAGS[@]}" \
+	"${TEST_SRCS[@]}" "${OBJS[@]}" \
 	-o "$BUILD_DIR/${BINARY_NAME}-tests"
 echo "Running tests..."
 exec "$BUILD_DIR/${BINARY_NAME}-tests" "$@"

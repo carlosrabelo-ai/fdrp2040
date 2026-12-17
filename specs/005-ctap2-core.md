@@ -153,7 +153,7 @@ switches on `req[0]` and fills `resp`. CTAPHID CBOR calls this after reassembly.
 Check a box only in the change that implements that task. One change implements one task and stops. Set this spec to `done` in [INDEX.md](INDEX.md) only when every box is checked. Prefer one git commit per task.
 
 - [x] 005.1 Vendor QCBOR — add `third_party/qcbor` to the firmware build with static-buffer usage; locked by `make build`.
-- [ ] 005.2 CBOR helpers — add encode/decode helpers with fixed buffers; locked by a host helper unit test compiled into `make test`.
+- [x] 005.2 CBOR helpers — add encode/decode helpers with fixed buffers; locked by a host helper unit test compiled into `make test`.
 - [ ] 005.3 Master key and AAGUID provisioning — on first boot generate and persist `master_key`, `aaguid`, and `sign_count`; locked by `test_provision_persists_aaguid` (fake flash) and `make build`.
 - [ ] 005.4 GetInfo — implement CTAP2 dispatch for `0x04` and wire CTAPHID CBOR; locked by `test_cbor_getinfo_roundtrip` and hardware `fido2-token -I` (mid-spec checkpoint).
 - [ ] 005.5 Credential derivation — implement non-resident credential ID layout and HMAC key derivation; locked by `test_cred_derive_deterministic`.
