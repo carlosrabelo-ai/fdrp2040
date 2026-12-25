@@ -79,7 +79,7 @@ Cross-links from README to these docs must resolve (relative paths).
 Check a box only in the change that implements that task. One change implements one task and stops. Set this spec to `done` in [INDEX.md](INDEX.md) only when every box is checked. Prefer one git commit per task.
 
 - [x] 007.1 Expand README.md — replace stub with full English product README per Behavior; locked by section headings review.
-- [ ] 007.2 Expand README-PT.md — bilingual sync of the English README; locked by matching section set.
+- [x] 007.2 Expand README-PT.md — bilingual sync of the English README; locked by matching section set.
 - [ ] 007.3 Architecture and building docs (EN) — add `docs/architecture.md` and `docs/building.md`; locked by non-empty files and README links.
 - [ ] 007.4 CTAP support and security docs (EN) — add `docs/ctap-support.md` and `docs/security-notes.md`; locked by non-empty files and README links.
 - [ ] 007.5 Architecture and building docs (PT) — add `docs/architecture-PT.md` and `docs/building-PT.md`; locked by bilingual pairing with the English pair.
