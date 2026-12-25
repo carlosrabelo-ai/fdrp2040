@@ -53,8 +53,9 @@ Protocol version: **1** only (`pinUvAuthProtocol` = 1).
 
 #### `getPINToken`
 
-- On success, return an encrypted `pinUvAuthToken` usable as `pinUvAuthParam`.
-- On bad PIN: decrement retries; respond `CTAP2_ERR_PIN_INVALID` (`0x31`) with retries remaining per CTAP2 ClientPIN response map.
+- Fails with `CTAP2_ERR_NOT_ALLOWED` when no PIN is set.
+- Generates a fresh random 32-byte `pinUvAuthToken`, retains it in RAM for later `pinUvAuthParam` verification, and returns `CTAP2_OK` with CBOR map `{0x02: pinUvAuthToken}` encrypted with AES-256-CBC (`pinAesKey`, zero IV). A later `setPIN`/`changePIN` invalidates the retained token.
+- On bad PIN: decrement retries; at 0 return `CTAP2_ERR_PIN_BLOCKED` (`0x32`) with retries `0`; otherwise respond `CTAP2_ERR_PIN_INVALID` (`0x31`) with retries remaining in `{0x03: pinRetries}`.
 
 #### Retries
 

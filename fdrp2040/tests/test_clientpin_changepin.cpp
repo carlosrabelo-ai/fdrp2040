@@ -167,6 +167,33 @@ uint64_t get_retries_value(void)
     return decode_retries(resp, resp_len);
 }
 
+std::vector<uint8_t> get_pin_token_request(const platform_keys_t *keys, const char *pin)
+{
+    uint8_t pin_hash_enc[CLIENTPIN_PIN_HASH_LEN];
+
+    encrypt_pin_hash(keys->shared, pin, pin_hash_enc);
+    return build_request(CLIENTPIN_SUB_GET_PIN_TOKEN, keys->pub, nullptr, 0, nullptr, 0,
+                         pin_hash_enc, sizeof(pin_hash_enc));
+}
+
+std::vector<uint8_t> decode_token(const uint8_t *resp, size_t resp_len)
+{
+    cbor_decoder_t dec;
+    const uint8_t *bytes = nullptr;
+    size_t bytes_len = 0;
+
+    REQUIRE(resp[0] == CTAP2_OK);
+    REQUIRE(resp_len > 1);
+    REQUIRE(cbor_decoder_init(&dec, resp + 1, resp_len - 1) == CBOR_HELPER_OK);
+    REQUIRE(cbor_decoder_enter_map(&dec) == CBOR_HELPER_OK);
+    REQUIRE(cbor_decoder_get_bytes_in_map(&dec, 0x02, &bytes, &bytes_len) == CBOR_HELPER_OK);
+    REQUIRE(bytes_len == 32);
+    std::vector<uint8_t> enc(bytes, bytes + bytes_len);
+    REQUIRE(cbor_decoder_exit_map(&dec) == CBOR_HELPER_OK);
+    REQUIRE(cbor_decoder_finish(&dec) == CBOR_HELPER_OK);
+    return enc;
+}
+
 } // namespace
 
 TEST_CASE("test_clientpin_retry_clamp", "[clientpin]")
@@ -218,4 +245,45 @@ TEST_CASE("test_clientpin_retry_clamp", "[clientpin]")
     REQUIRE(resp[0] == CTAP2_ERR_PIN_BLOCKED);
     REQUIRE(decode_retries(resp, resp_len) == 0);
     REQUIRE(get_retries_value() == 0);
+}
+
+TEST_CASE("test_clientpin_get_pin_token", "[clientpin]")
+{
+    platform_keys_t keys;
+    uint8_t resp[CTAPHID_MAX_MESSAGE];
+    size_t resp_len;
+
+    crypto_init();
+    REQUIRE(flash_kv_format() == FLASH_KV_OK);
+    REQUIRE(provision_ensure() == PROVISION_OK);
+    REQUIRE(clientpin_init() == CLIENTPIN_OK);
+    init_platform(&keys);
+
+    std::vector<uint8_t> req = set_pin_request(&keys, "2468");
+    resp_len = sizeof(resp);
+    submit(req, resp, &resp_len);
+    REQUIRE(resp[0] == CTAP2_OK);
+
+    uint8_t iv[16] = {0};
+    uint8_t token1[32];
+    uint8_t token2[32];
+
+    req = get_pin_token_request(&keys, "2468");
+    resp_len = sizeof(resp);
+    submit(req, resp, &resp_len);
+    std::vector<uint8_t> enc1 = decode_token(resp, resp_len);
+    REQUIRE(crypto_aes256_cbc_decrypt(keys.shared, iv, enc1.data(), enc1.size(), token1) == 0);
+
+    resp_len = sizeof(resp);
+    submit(req, resp, &resp_len);
+    std::vector<uint8_t> enc2 = decode_token(resp, resp_len);
+    REQUIRE(crypto_aes256_cbc_decrypt(keys.shared, iv, enc2.data(), enc2.size(), token2) == 0);
+    REQUIRE(std::memcmp(token1, token2, sizeof(token1)) != 0);
+
+    req = get_pin_token_request(&keys, "0000");
+    resp_len = sizeof(resp);
+    submit(req, resp, &resp_len);
+    REQUIRE(resp[0] == CTAP2_ERR_PIN_INVALID);
+    REQUIRE(decode_retries(resp, resp_len) == 7);
+    REQUIRE(get_retries_value() == 7);
 }
