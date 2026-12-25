@@ -19,7 +19,7 @@ The repository is a single-component Pico SDK firmware project with a **skeleton
 | --- | --- |
 | `Makefile` | Root orchestrator (`$(MAKE) -C fdrp2040`) |
 | `fdrp2040/Makefile` | Component targets delegating to `../.make/*.sh` |
-| `.make/` | Bash helper scripts (`build.sh`, `test.sh`, `quality.sh`, `package.sh`, …) |
+| `.make/` | Bash helper scripts (`build.sh`, `test.sh`, `quality.sh`, `setup.sh`, …) |
 | `CMakeLists.txt` | Pico SDK firmware target `fdrp2040` (UF2/ELF); sources under `fdrp2040/src/` |
 | `fdrp2040/src/main.c` | Firmware entry: init USB, CTAPHID, flash, crypto; main loop |
 | `fdrp2040/src/usb/tusb_config.h` | TinyUSB device configuration (HID-only in production) |
@@ -42,13 +42,12 @@ The repository is a single-component Pico SDK firmware project with a **skeleton
 | `demos/` | Optional host scripts exercising `fido2-token` / `fido2-assert` / `fido2-cred` against hardware |
 | `build/` | CMake out-of-tree build directory (git-ignored) |
 | `bin/` | UF2/ELF copies, flash helper, and host test binary (git-ignored; `bin/.gitkeep` tracked) |
-| `dist/` | Debian package output (git-ignored) |
 | `specs/` | Architectural specifications governing the project |
 | `LICENSE` | Project license (required from the first commit / foundation) |
 | `README.md` | English overview (stub required from first commit; full depth in `007`) |
 | `README-PT.md` | Brazilian Portuguese overview (stub with README; full depth in `007`) |
 | `docs/` | Public guides (created/filled by `007`, not by foundation) |
-| `.gitignore` | Ignores `build/`, `bin/*`, `dist/`, `third_party/` local checkouts, `pico_sdk_import.cmake`, Catch2 header, editor/OS noise |
+| `.gitignore` | Ignores `build/`, `bin/*`, `third_party/` local checkouts, `pico_sdk_import.cmake`, Catch2 header, editor/OS noise |
 
 ## Target environment & C/C++ standards
 
@@ -158,7 +157,7 @@ Specs follow numerical order: `000` through `007`. When extending or implementin
 
 ## Out of scope
 
-This spec does not implement executable code or package files.
+This spec does not implement executable code or build outputs.
 
 ## Tasks
 

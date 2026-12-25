@@ -2,7 +2,7 @@ MAKEFLAGS += --no-print-directory
 
 .DEFAULT_GOAL := help
 
-.PHONY: build check clean deb flash fmt help install lint package quality run setup test uninstall
+.PHONY: build check clean flash fmt help lint quality run setup test
 
 help: ## Show available targets
 	@$(MAKE) -C fdrp2040 help
@@ -33,17 +33,6 @@ fmt: ## Format sources with clang-format when available
 
 quality: ## Format, lint, test, and firmware build
 	@$(MAKE) -C fdrp2040 quality
-
-install: ## Install flash helper + UF2 to ~/.local (requires prior make build)
-	@$(MAKE) -C fdrp2040 install
-
-uninstall: ## Remove flash helper + UF2 from ~/.local
-	@$(MAKE) -C fdrp2040 uninstall
-
-package: ## Build a .deb into dist/ (requires prior make build)
-	@$(MAKE) -C fdrp2040 package
-
-deb: package ## Alias for package
 
 clean: ## Remove build artifacts
 	@$(MAKE) -C fdrp2040 clean

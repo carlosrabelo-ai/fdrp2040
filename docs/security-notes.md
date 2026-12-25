@@ -1,7 +1,9 @@
 # Security notes
 
 This firmware is a development/hobby FIDO2 authenticator, not a certified
-security product. Understand the boundaries before relying on it.
+security product. **Use at your own risk**: it is provided "as is", without
+warranty or guarantee of security, reliability, or fitness for a particular
+purpose. Understand the boundaries below before relying on it.
 
 ## Hardware trust boundary
 

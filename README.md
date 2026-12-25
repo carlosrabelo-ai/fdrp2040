@@ -10,14 +10,14 @@ FIDO2/CTAP2 authenticator firmware for the Raspberry Pi RP2040.
 - Resident Passkeys in flash slots with encrypted private seeds, plus `authenticatorReset` in the 10-second boot window
 - Deterministic non-resident credential derivation with packed self-attestation (ECDSA P-256)
 - Zero-heap firmware design with HID-only TinyUSB in production
-- Pico SDK CMake build with a Make orchestrator, host Catch2 tests, and Debian packaging for the flash helper
+- Pico SDK CMake build with a Make orchestrator and host Catch2 tests
 
 ## Prerequisites
 
 - Raspberry Pi Pico SDK (`PICO_SDK_PATH`), or let `make setup` fetch all local third-party dependencies (Pico SDK, QCBOR, micro-ecc, Catch2) into git-ignored paths
 - Arm embedded toolchain (`arm-none-eabi-gcc`)
 - CMake 3.13+
-- Optional: `libfido2` tools (`fido2-token`, `fido2-cred`, `fido2-assert`), `clang-format`, `cppcheck`, `dpkg-deb`
+- Optional: `libfido2` tools (`fido2-token`, `fido2-cred`, `fido2-assert`), `clang-format`, `cppcheck`
 
 ## Installation
 
@@ -25,10 +25,12 @@ FIDO2/CTAP2 authenticator firmware for the Raspberry Pi RP2040.
 make setup            # download/fetch local dependencies (all git-ignored)
 make build            # or export PICO_SDK_PATH=/path/to/pico-sdk first
 make flash UF2_MOUNT=/media/$USER/RPI-RP2   # with the board in BOOTSEL mode
-make install          # flash helper → ~/.local/bin/fdrp2040; UF2 → ~/.local/share/fdrp2040
-# system-wide helper + UF2:
-make package && sudo dpkg -i dist/fdrp2040_*.deb
 ```
+
+This project does not provide a system-wide binary installer or `.deb` package;
+build, flash, and run from the checkout. For non-root HID access
+(`fido2-token`, browsers), configure the udev rule described in
+[docs/building.md](docs/building.md).
 
 Flash the UF2 to the board in BOOTSEL mode (see `demos/usb_enum.md`).
 
@@ -54,7 +56,33 @@ Architecture, build, protocol support, and security details live in
 [docs/architecture.md](docs/architecture.md),
 [docs/building.md](docs/building.md),
 [docs/ctap-support.md](docs/ctap-support.md), and
-[docs/security-notes.md](docs/security-notes.md).
+[docs/security-notes.md](docs/security-notes.md). See
+[docs/user-guide.md](docs/user-guide.md) for step-by-step usage, browser
+registration, backup-key guidance, and troubleshooting.
+
+### Using as a backup key
+
+This board can serve as a convenience or backup authenticator for sites that
+allow multiple security keys, but it is not a certified security product:
+
+- No Secure Element/OTP: the master key, PIN hash, and resident credentials
+  live in the RP2040's external SPI flash and can be read or replaced with
+  physical access.
+- No secure boot or trusted attestation chain; packed self-attestation does not
+  prove the device model.
+- A lost, reset, or damaged board loses its resident Passkeys; keep at least one
+  other authenticator or recovery method enrolled on important accounts.
+- ClientPIN supports protocol 1 only, with at most 8 resident slots and
+  truncated user metadata.
+
+For personal use and secondary/backup authentication this is a useful and
+reproducible setup; for high-value accounts pair it with a commercial
+certified key or another recovery factor. See
+[docs/security-notes.md](docs/security-notes.md) for the full threat model.
+
+**Use at your own risk.** This project is provided "as is", without warranty or
+guarantee of security, reliability, or fitness for a particular purpose. Do not
+use it as the sole authentication factor for valuable accounts.
 
 ## Configuration
 
@@ -88,11 +116,7 @@ make flash             # copy UF2 to UF2_MOUNT (see demos/usb_enum.md)
 make test              # host Catch2 tests
 make quality           # fmt, lint, test, firmware build
 make check             # host syntax pass (portable sources)
-make install           # install flash helper + UF2 under ~/.local
-make uninstall         # remove installed flash helper + UF2
-make package           # build .deb into dist/
-make deb               # alias for package
-make clean             # remove build/dist/bin artifacts
+make clean             # remove build and bin artifacts
 ```
 
 Behavior and interfaces are driven by the numbered specifications under

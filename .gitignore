@@ -22,7 +22,6 @@ bin/*
 !bin/.gitkeep
 build/
 obj/
-dist/
 pico-sdk/
 .pico-sdk/
 third_party/micro-ecc/

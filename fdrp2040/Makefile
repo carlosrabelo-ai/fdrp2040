@@ -2,7 +2,7 @@ MAKEFLAGS += --no-print-directory
 
 .DEFAULT_GOAL := help
 
-.PHONY: build check clean deb flash fmt help install lint package quality run setup test uninstall
+.PHONY: build check clean flash fmt help lint quality run setup test
 
 help: ## Show available targets
 	@echo "fdrp2040 - Available targets"
@@ -25,17 +25,6 @@ flash: ## Copy UF2 to UF2_MOUNT or print usage
 
 test: ## Compile and run host tests
 	@../.make/test.sh
-
-install: ## Install flash helper + UF2 to ~/.local (requires prior make build)
-	@../.make/install.sh
-
-uninstall: ## Remove flash helper + UF2 from ~/.local
-	@../.make/uninstall.sh
-
-package: ## Build a .deb into dist/ (requires prior make build)
-	@../.make/package.sh
-
-deb: package ## Alias for package
 
 check: ## Syntax-check host-portable sources
 	@../.make/check.sh

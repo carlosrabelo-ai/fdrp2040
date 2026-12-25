@@ -10,14 +10,14 @@ Firmware autenticador FIDO2/CTAP2 para o Raspberry Pi RP2040.
 - Passkeys residentes em slots de flash com seeds privadas cifradas, além de `authenticatorReset` na janela de 10 segundos após o boot
 - Derivação determinística de credenciais não residentes com atestação packed (ECDSA P-256)
 - Firmware sem heap, TinyUSB somente HID em produção
-- Build Pico SDK CMake com orquestrador Make, testes host Catch2 e empacotamento Debian do helper de flash
+- Build Pico SDK CMake com orquestrador Make e testes host Catch2
 
 ## Pré-requisitos
 
 - Raspberry Pi Pico SDK (`PICO_SDK_PATH`), ou deixe o `make setup` baixar todas as dependências externas locais (Pico SDK, QCBOR, micro-ecc, Catch2) em caminhos ignorados pelo git
 - Toolchain Arm embarcada (`arm-none-eabi-gcc`)
 - CMake 3.13+
-- Opcional: ferramentas `libfido2` (`fido2-token`, `fido2-cred`, `fido2-assert`), `clang-format`, `cppcheck`, `dpkg-deb`
+- Opcional: ferramentas `libfido2` (`fido2-token`, `fido2-cred`, `fido2-assert`), `clang-format`, `cppcheck`
 
 ## Instalação
 
@@ -25,10 +25,12 @@ Firmware autenticador FIDO2/CTAP2 para o Raspberry Pi RP2040.
 make setup            # baixa/obtém dependências locais (todas ignoradas pelo git)
 make build            # ou exporte PICO_SDK_PATH=/caminho/para/pico-sdk antes
 make flash UF2_MOUNT=/media/$USER/RPI-RP2   # com a placa em modo BOOTSEL
-make install          # helper de flash → ~/.local/bin/fdrp2040; UF2 → ~/.local/share/fdrp2040
-# helper + UF2 em todo o sistema:
-make package && sudo dpkg -i dist/fdrp2040_*.deb
 ```
+
+Este projeto não fornece instalador global de binário nem pacote `.deb`;
+compile, grave e execute a partir do checkout. Para acesso HID sem root
+(`fido2-token`, navegadores), configure a regra udev descrita em
+[docs/building-PT.md](docs/building-PT.md).
 
 Grave o UF2 na placa em modo BOOTSEL (veja `demos/usb_enum.md`).
 
@@ -54,7 +56,36 @@ Detalhes de arquitetura, build, suporte de protocolo e segurança ficam em
 [docs/architecture-PT.md](docs/architecture-PT.md),
 [docs/building-PT.md](docs/building-PT.md),
 [docs/ctap-support-PT.md](docs/ctap-support-PT.md) e
-[docs/security-notes-PT.md](docs/security-notes-PT.md).
+[docs/security-notes-PT.md](docs/security-notes-PT.md). Veja
+[docs/user-guide-PT.md](docs/user-guide-PT.md) para uso passo a passo, registro
+no navegador, orientação de chave de backup e troubleshooting.
+
+### Usando como chave de backup
+
+Esta placa pode servir como autenticador de conveniência ou backup para sites
+que aceitam múltiplas chaves de segurança, mas não é um produto de segurança
+certificado:
+
+- Sem Secure Element/OTP: a master key, o hash do PIN e as credenciais
+  residentes ficam na flash SPI externa do RP2040 e podem ser lidas ou
+  substituídas com acesso físico.
+- Sem secure boot ou cadeia de atestação confiável; a self-attestation packed
+  não prova o modelo do dispositivo.
+- Uma placa perdida, resetada ou danificada perde suas Passkeys residentes;
+  mantenha pelo menos outro autenticador ou método de recuperação nas contas
+  importantes.
+- O ClientPIN suporta apenas protocolo 1, com no máximo 8 slots residentes e
+  metadados de usuário truncados.
+
+Para uso pessoal e autenticação secundária/backup, é uma configuração útil e
+reproduzível; para contas de alto valor, combine com uma chave comercial
+certificada ou outro fator de recuperação. Veja
+[docs/security-notes-PT.md](docs/security-notes-PT.md) para o modelo de ameaças
+completo.
+
+**Use por sua conta e risco.** Este projeto é fornecido "como está", sem
+garantia de segurança, confiabilidade ou adequação a um propósito específico.
+Não o use como único fator de autenticação para contas valiosas.
 
 ## Configuração
 
@@ -88,11 +119,7 @@ make flash             # copia UF2 para UF2_MOUNT (veja demos/usb_enum.md)
 make test              # testes host Catch2
 make quality           # fmt, lint, test, build do firmware
 make check             # passagem de sintaxe host (fontes portáveis)
-make install           # instala helper de flash + UF2 em ~/.local
-make uninstall         # remove helper de flash + UF2 instalados
-make package           # gera .deb em dist/
-make deb               # alias de package
-make clean             # remove artefatos build/dist/bin
+make clean             # remove artefatos de build e bin
 ```
 
 O comportamento e as interfaces são definidos pelas especificações numeradas em

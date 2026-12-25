@@ -257,7 +257,7 @@ static int get_visitor(uint32_t off, const flash_kv_rec_hdr_t *hdr, const uint8_
     if (expect != crc) {
         ctx->status = FLASH_KV_ERR_CORRUPT;
         ctx->found = 1;
-        return 1;
+        return 0; /* keep scanning; a newer valid/live record may follow */
     }
 
     if (hdr->flags & FLASH_KV_FLAG_TOMB) {

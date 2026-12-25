@@ -1,7 +1,9 @@
 # Notas de segurança
 
 Este firmware é um autenticador FIDO2 de desenvolvimento/hobby, não um produto
-de segurança certificado. Entenda os limites antes de confiar nele.
+de segurança certificado. **Use por sua conta e risco**: é fornecido "como
+está", sem garantia de segurança, confiabilidade ou adequação a um propósito
+específico. Entenda os limites abaixo antes de confiar nele.
 
 ## Limite de confiança de hardware
 

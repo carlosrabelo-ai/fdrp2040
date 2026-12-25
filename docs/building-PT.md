@@ -8,7 +8,7 @@
   `libstdc++-arm-none-eabi-newlib`)
 - CMake 3.13+
 - Opcional: ferramentas `libfido2` (`fido2-token`, `fido2-cred`,
-  `fido2-assert`), `clang-format`, `cppcheck`, `dpkg-deb`
+  `fido2-assert`), `clang-format`, `cppcheck`
 
 ## Dependências locais (`make setup`)
 
@@ -55,20 +55,49 @@ A placa reinicia automaticamente. Confirme a enumeração com `lsusb -d
 | --- | --- |
 | `make setup` | Obtém dependências locais |
 | `make build` | Configura e compila o firmware (`CMAKE_BUILD_TYPE=Release`) |
-| `make flash` | Copia o UF2 para `UF2_MOUNT` (ou executa o helper instalado) |
+| `make flash` | Copia o UF2 para `UF2_MOUNT` (ou executa o helper local) |
 | `make run` | Executa o helper de flash com caminho de mount opcional |
 | `make test` | Compila e executa os testes host Catch2 |
 | `make check` | Passagem de sintaxe host nos fontes portáveis do firmware |
 | `make lint` | Executa `cppcheck` quando instalado (falha em achados) |
 | `make fmt` | Formata fontes com `clang-format` quando instalado |
 | `make quality` | `fmt` → `lint` → `test` → build do firmware |
-| `make install` | Instala helper em `~/.local/bin` e UF2 em `~/.local/share/fdrp2040` |
-| `make uninstall` | Remove helper e UF2 instalados |
-| `make package` / `make deb` | Gera `.deb` em `dist/` (binário em `/usr/bin`) |
-| `make clean` | Remove `build/`, `dist/` e artefatos de `bin/` |
+| `make clean` | Remove `build/` e artefatos de `bin/` |
 
-`make install` e `make package` exigem `make build` antes. Use `PREFIX=/opt/foo
-make install` para mudar o prefixo.
+Não há instalador global de binário nem pacote `.deb`; compile, grave e execute
+a partir do checkout.
+
+## Regra udev
+
+No Linux, o acesso sem root ao dispositivo HID (`fido2-token`, navegadores e
+outros clientes FIDO2) requer uma regra udev para VID:PID `1209:0001`. Crie-a
+manualmente:
+
+```bash
+sudo tee /etc/udev/rules.d/70-fdrp2040.rules >/dev/null <<'EOF'
+KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1209", ATTRS{idProduct}=="0001", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+EOF
+sudo udevadm control --reload-rules
+sudo udevadm trigger --subsystem-match=hidraw
+```
+
+A regra libera acesso pelo grupo `plugdev` e por ACLs `uaccess`. Depois
+desconecte/reconecte a placa e reinicie o navegador. Se sua sessão não usar ACLs
+`uaccess`, adicione seu usuário ao grupo `plugdev` e faça logout/login:
+
+```bash
+sudo usermod -aG plugdev "$USER"
+```
+
+Confira as permissões resultantes com `ls -l /dev/hidraw*` ou:
+
+```bash
+udevadm info --query=property --name=/dev/hidrawN | grep -E 'TAGS|DEVPATH'
+```
+
+As regras também podem ficar em `/run/udev/rules.d` ou `/usr/lib/udev/rules.d`;
+o Debian lê `/etc/udev/rules.d` primeiro, então um arquivo nesse diretório
+sobrescreve regras com o mesmo nome nos outros diretórios.
 
 ## Configuração CMake
 

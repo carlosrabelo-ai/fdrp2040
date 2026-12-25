@@ -145,6 +145,12 @@ def read_message(fd, expect_cid: int, expect_cmd: int, expect_bcnt: int) -> byte
     return bytes(out)
 
 
+def hid_write(fd, frame: bytes) -> None:
+    # Linux hidraw expects the report ID byte (0x00 for this unnumbered report)
+    # followed by the 64-byte CTAPHID frame.
+    os.write(fd, b"\x00" + frame)
+
+
 def main() -> int:
     path = find_device()
     print(f"using {path}")
@@ -152,7 +158,7 @@ def main() -> int:
 
     try:
         nonce = secrets.token_bytes(8)
-        os.write(fd, build_init(BROADCAST, CMD_INIT, nonce))
+        hid_write(fd, build_init(BROADCAST, CMD_INIT, nonce))
         resp = read_message(fd, BROADCAST, CMD_INIT, 17)
         if resp[:8] != nonce:
             raise RuntimeError("INIT nonce echo mismatch")
@@ -164,7 +170,7 @@ def main() -> int:
         # Multi-frame PING: > 57 bytes so CONT is required.
         payload = bytes((0xA0 + (i & 0x1F)) for i in range(INIT_PAYLOAD + 20))
         for frame in fragment(cid, CMD_PING, payload):
-            os.write(fd, frame)
+            hid_write(fd, frame)
         echo = read_message(fd, cid, CMD_PING, len(payload))
         if echo != payload:
             raise RuntimeError("PING echo mismatch")

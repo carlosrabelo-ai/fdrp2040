@@ -47,26 +47,18 @@ if [[ -f "$ELF" ]]; then
 	echo "Done: $ELF (copied to bin/${BINARY_NAME}.elf)"
 fi
 
-# Host-side flash helper: finds the UF2 next to itself (repo bin/), or under
-# ../share/<name>/ (installed prefix) or /usr/share/<package>/ (.deb).
+# Local flash helper: copies the sibling UF2 to a BOOTSEL mount path.
 HELPER="$BIN_DIR/$BINARY_NAME"
 cat >"$HELPER" <<EOF
 #!/usr/bin/env bash
 set -euo pipefail
 
 SCRIPT_DIR="\$(cd "\$(dirname "\$0")" && pwd)"
-UF2=""
+UF2="\$SCRIPT_DIR/${BINARY_NAME}.uf2"
 
-for candidate in "\$SCRIPT_DIR/${BINARY_NAME}.uf2" "\$SCRIPT_DIR/../share/${BINARY_NAME}/${BINARY_NAME}.uf2" "\$SCRIPT_DIR"/../share/*/"${BINARY_NAME}.uf2"; do
-	if [[ -f "\$candidate" ]]; then
-		UF2="\$candidate"
-		break
-	fi
-done
-
-if [[ -z "\$UF2" ]]; then
+if [[ ! -f "\$UF2" ]]; then
 	echo "error: ${BINARY_NAME}.uf2 not found" >&2
-	echo "hint:  run make build, install the .deb, or re-run make install" >&2
+	echo "hint:  run make build first" >&2
 	exit 1
 fi
 
