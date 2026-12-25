@@ -50,7 +50,7 @@ TEST_CASE("test_cbor_getinfo_roundtrip", "[ctap2]")
     REQUIRE(cbor_decoder_get_bool_in_map_sz(&dec, "rk", &rk) == CBOR_HELPER_OK);
     REQUIRE(cbor_decoder_get_bool_in_map_sz(&dec, "up", &up) == CBOR_HELPER_OK);
     REQUIRE(cbor_decoder_get_bool_in_map_sz(&dec, "clientPin", &client_pin) == CBOR_HELPER_OK);
-    REQUIRE_FALSE(rk);
+    REQUIRE(rk);
     REQUIRE(up);
     REQUIRE_FALSE(client_pin);
     REQUIRE(cbor_decoder_exit_map(&dec) == CBOR_HELPER_OK);

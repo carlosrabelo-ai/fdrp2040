@@ -39,6 +39,7 @@ add_executable(fdrp2040
     ${FDRP2040_SRC_DIR}/ctap2/ctap2_get_assertion.c
     ${FDRP2040_SRC_DIR}/ctap2/clientpin.c
     ${FDRP2040_SRC_DIR}/cred/credential.c
+    ${FDRP2040_SRC_DIR}/cred/resident.c
     ${MICRO_ECC_DIR}/uECC.c
     ${QCBOR_DIR}/src/UsefulBuf.c
     ${QCBOR_DIR}/src/qcbor_encode.c

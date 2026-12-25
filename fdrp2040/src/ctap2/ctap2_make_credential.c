@@ -2,6 +2,7 @@
 
 #include "board/user_presence.h"
 #include "cred/credential.h"
+#include "cred/resident.h"
 #include "crypto/crypto_hal.h"
 #include "ctap2/cbor_helpers.h"
 #include "ctap2/clientpin.h"
@@ -113,18 +114,26 @@ static int encode_cose_key(const uint8_t pub[64], uint8_t *out, size_t out_cap, 
 
 static int parse_make_credential(const uint8_t *params, size_t params_len,
                                  const uint8_t **client_data_hash, size_t *client_data_hash_len,
-                                 UsefulBufC *rp_id, bool *rk_true, bool *have_es256)
+                                 UsefulBufC *rp_id, bool *rk_true, bool *have_es256,
+                                 UsefulBufC *user_id, UsefulBufC *user_name,
+                                 UsefulBufC *user_display_name)
 {
     QCBORDecodeContext ctx;
     UsefulBufC encoded = {params, params_len};
     UsefulBufC cdh;
     UsefulBufC rp_id_local;
+    UsefulBufC user_id_local = {NULL, 0};
+    UsefulBufC user_name_local = {NULL, 0};
+    UsefulBufC user_display_local = {NULL, 0};
     bool rk = false;
     bool es256 = false;
     QCBORError err;
 
     *rk_true = false;
     *have_es256 = false;
+    *user_id = user_id_local;
+    *user_name = user_name_local;
+    *user_display_name = user_display_local;
 
     QCBORDecode_Init(&ctx, encoded, QCBOR_DECODE_MODE_NORMAL);
     QCBORDecode_EnterMap(&ctx, NULL);
@@ -148,14 +157,24 @@ static int parse_make_credential(const uint8_t *params, size_t params_len,
     if (QCBORDecode_GetError(&ctx) != QCBOR_SUCCESS) {
         return CTAP2_ERR_MISSING_PARAMETER;
     }
-    /* user.id required by CTAP; content unused for non-resident. */
-    {
-        UsefulBufC user_id;
-        QCBORDecode_GetByteStringInMapSZ(&ctx, "id", &user_id);
-        if (QCBORDecode_GetError(&ctx) != QCBOR_SUCCESS || user_id.len == 0) {
-            return CTAP2_ERR_MISSING_PARAMETER;
-        }
+    QCBORDecode_GetByteStringInMapSZ(&ctx, "id", &user_id_local);
+    if (QCBORDecode_GetError(&ctx) != QCBOR_SUCCESS || user_id_local.len == 0) {
+        return CTAP2_ERR_MISSING_PARAMETER;
     }
+    (void)QCBORDecode_GetAndResetError(&ctx);
+    QCBORDecode_GetTextStringInMapSZ(&ctx, "name", &user_name_local);
+    err = QCBORDecode_GetAndResetError(&ctx);
+    if (err != QCBOR_SUCCESS && err != QCBOR_ERR_LABEL_NOT_FOUND) {
+        return CTAP2_ERR_INVALID_CBOR;
+    }
+    QCBORDecode_GetTextStringInMapSZ(&ctx, "displayName", &user_display_local);
+    err = QCBORDecode_GetAndResetError(&ctx);
+    if (err != QCBOR_SUCCESS && err != QCBOR_ERR_LABEL_NOT_FOUND) {
+        return CTAP2_ERR_INVALID_CBOR;
+    }
+    *user_id = user_id_local;
+    *user_name = user_name_local;
+    *user_display_name = user_display_local;
     QCBORDecode_ExitMap(&ctx);
 
     QCBORDecode_EnterArrayFromMapN(&ctx, 0x04);
@@ -211,6 +230,9 @@ int ctap2_make_credential(const uint8_t *params, size_t params_len, uint8_t *res
     const uint8_t *client_data_hash = NULL;
     size_t client_data_hash_len = 0;
     UsefulBufC rp_id;
+    UsefulBufC user_id = {NULL, 0};
+    UsefulBufC user_name = {NULL, 0};
+    UsefulBufC user_display_name = {NULL, 0};
     bool rk_true = false;
     bool have_es256 = false;
     int pin_verified = 0;
@@ -219,6 +241,7 @@ int ctap2_make_credential(const uint8_t *params, size_t params_len, uint8_t *res
     uint8_t master_key[PROVISION_MASTER_KEY_LEN];
     uint8_t aaguid[PROVISION_AAGUID_LEN];
     uint8_t cred_id[CRED_ID_LEN];
+    size_t cred_id_len;
     uint8_t priv[32];
     uint8_t pub[64];
     uint8_t cose[128];
@@ -238,9 +261,9 @@ int ctap2_make_credential(const uint8_t *params, size_t params_len, uint8_t *res
         return reply_status(resp, resp_len, CTAP2_ERR_MISSING_PARAMETER);
     }
 
-    parse_rc =
-        parse_make_credential(params, params_len, &client_data_hash, &client_data_hash_len, &rp_id,
-                              &rk_true, &have_es256);
+    parse_rc = parse_make_credential(params, params_len, &client_data_hash, &client_data_hash_len,
+                                     &rp_id, &rk_true, &have_es256, &user_id, &user_name,
+                                     &user_display_name);
     if (parse_rc != CTAP2_OK) {
         return reply_status(resp, resp_len, (uint8_t)parse_rc);
     }
@@ -264,10 +287,6 @@ int ctap2_make_credential(const uint8_t *params, size_t params_len, uint8_t *res
     }
     ctaphid_keepalive_disarm();
 
-    if (rk_true) {
-        return reply_status(resp, resp_len, CTAP2_ERR_UNSUPPORTED_OPTION);
-    }
-
     if (crypto_sha256((const uint8_t *)rp_id.ptr, rp_id.len, rp_id_hash) != 0) {
         return reply_status(resp, resp_len, CTAP1_ERR_INVALID_COMMAND);
     }
@@ -275,8 +294,23 @@ int ctap2_make_credential(const uint8_t *params, size_t params_len, uint8_t *res
         provision_get_aaguid(aaguid) != PROVISION_OK) {
         return reply_status(resp, resp_len, CTAP1_ERR_INVALID_COMMAND);
     }
-    if (cred_make_nonresident(master_key, rp_id_hash, cred_id, priv, pub) != CRED_OK) {
-        return reply_status(resp, resp_len, CTAP1_ERR_INVALID_COMMAND);
+    if (rk_true) {
+        int rk_rc = resident_store_new(
+            master_key, rp_id_hash, (const uint8_t *)user_id.ptr, user_id.len,
+            (const uint8_t *)user_name.ptr, user_name.len,
+            (const uint8_t *)user_display_name.ptr, user_display_name.len, cred_id, pub, priv);
+        if (rk_rc == RESIDENT_ERR_FULL) {
+            return reply_status(resp, resp_len, CTAP2_ERR_KEY_STORE_FULL);
+        }
+        if (rk_rc != RESIDENT_OK) {
+            return reply_status(resp, resp_len, CTAP1_ERR_INVALID_COMMAND);
+        }
+        cred_id_len = RESIDENT_CRED_ID_LEN;
+    } else {
+        if (cred_make_nonresident(master_key, rp_id_hash, cred_id, priv, pub) != CRED_OK) {
+            return reply_status(resp, resp_len, CTAP1_ERR_INVALID_COMMAND);
+        }
+        cred_id_len = CRED_ID_LEN;
     }
     if (encode_cose_key(pub, cose, sizeof(cose), &cose_len) != 0) {
         return reply_status(resp, resp_len, CTAP1_ERR_INVALID_COMMAND);
@@ -289,10 +323,10 @@ int ctap2_make_credential(const uint8_t *params, size_t params_len, uint8_t *res
     auth_off += 4;
     memcpy(auth_data + auth_off, aaguid, 16);
     auth_off += 16;
-    write_be16(auth_data + auth_off, (uint16_t)CRED_ID_LEN);
+    write_be16(auth_data + auth_off, (uint16_t)cred_id_len);
     auth_off += 2;
-    memcpy(auth_data + auth_off, cred_id, CRED_ID_LEN);
-    auth_off += CRED_ID_LEN;
+    memcpy(auth_data + auth_off, cred_id, cred_id_len);
+    auth_off += cred_id_len;
     if (auth_off + cose_len > sizeof(auth_data)) {
         return reply_status(resp, resp_len, CTAP1_ERR_INVALID_COMMAND);
     }
