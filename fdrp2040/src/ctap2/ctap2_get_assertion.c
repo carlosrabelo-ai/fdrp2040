@@ -4,6 +4,7 @@
 #include "cred/credential.h"
 #include "crypto/crypto_hal.h"
 #include "ctap2/cbor_helpers.h"
+#include "ctap2/clientpin.h"
 #include "ctap2/ctap2.h"
 #include "ctap2/provision.h"
 #include "ctaphid/ctaphid.h"
@@ -14,6 +15,7 @@
 
 #define CTAP2_UP_TIMEOUT_MS 60000u
 #define FLAG_UP 0x01u
+#define FLAG_UV 0x04u
 
 static int reply_status(uint8_t *resp, size_t *resp_len, uint8_t status)
 {
@@ -146,6 +148,7 @@ int ctap2_get_assertion(const uint8_t *params, size_t params_len, uint8_t *resp,
     uint8_t pub[64];
     int found = 0;
     int allow_rc;
+    int pin_verified = 0;
     uint32_t sign_count = 0;
     uint8_t auth_data[37];
     uint8_t sig_msg[37 + 32];
@@ -178,6 +181,14 @@ int ctap2_get_assertion(const uint8_t *params, size_t params_len, uint8_t *resp,
 
     if (provision_get_master_key(master_key) != PROVISION_OK) {
         return reply_status(resp, resp_len, CTAP1_ERR_INVALID_COMMAND);
+    }
+    pin_verified = clientpin_is_pin_set() != 0;
+    if (pin_verified) {
+        int pin_rc = clientpin_verify_cbor_request(params, params_len, 0x06, 0x07,
+                                                    (const uint8_t *)cdh.ptr, cdh.len);
+        if (pin_rc != CTAP2_OK) {
+            return reply_status(resp, resp_len, (uint8_t)pin_rc);
+        }
     }
     if (crypto_sha256((const uint8_t *)rp_id.ptr, rp_id.len, rp_id_hash) != 0) {
         return reply_status(resp, resp_len, CTAP1_ERR_INVALID_COMMAND);
@@ -214,7 +225,7 @@ int ctap2_get_assertion(const uint8_t *params, size_t params_len, uint8_t *resp,
     }
 
     memcpy(auth_data, rp_id_hash, 32);
-    auth_data[32] = FLAG_UP;
+    auth_data[32] = (uint8_t)(FLAG_UP | (pin_verified ? FLAG_UV : 0));
     write_be32(auth_data + 33, sign_count);
 
     memcpy(sig_msg, auth_data, sizeof(auth_data));

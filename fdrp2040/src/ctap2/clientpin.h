@@ -49,6 +49,16 @@ int clientpin_derive_shared_secret(const uint8_t peer_pub[64],
                                    uint8_t hmac_key[CLIENTPIN_HMAC_KEY_LEN]);
 
 /**
+ * Verify pinUvAuthParam/pinUvAuthProtocol for a CTAP2 command when a PIN is set.
+ * The CBOR request map is parsed at param_label and protocol_label, and the HMAC
+ * is checked over signed_msg. Returns CTAP2_OK when no PIN is configured or the
+ * request is authorized, otherwise a CTAP2 error status.
+ */
+int clientpin_verify_cbor_request(const uint8_t *params, size_t params_len, int64_t param_label,
+                                  int64_t protocol_label, const uint8_t *signed_msg,
+                                  size_t signed_msg_len);
+
+/**
  * Handle authenticatorClientPIN parameters (CBOR map after the command byte).
  * Writes CTAP2 status + optional CBOR into resp; *resp_len is capacity in / length out.
  */

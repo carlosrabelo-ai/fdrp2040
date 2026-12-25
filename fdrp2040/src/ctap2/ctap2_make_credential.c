@@ -4,6 +4,7 @@
 #include "cred/credential.h"
 #include "crypto/crypto_hal.h"
 #include "ctap2/cbor_helpers.h"
+#include "ctap2/clientpin.h"
 #include "ctap2/ctap2.h"
 #include "ctap2/provision.h"
 #include "ctaphid/ctaphid.h"
@@ -14,6 +15,7 @@
 
 #define CTAP2_UP_TIMEOUT_MS 60000u
 #define FLAG_UP 0x01u
+#define FLAG_UV 0x04u
 #define FLAG_AT 0x40u
 #define COSE_ALG_ES256 (-7)
 
@@ -211,6 +213,7 @@ int ctap2_make_credential(const uint8_t *params, size_t params_len, uint8_t *res
     UsefulBufC rp_id;
     bool rk_true = false;
     bool have_es256 = false;
+    int pin_verified = 0;
     int parse_rc;
     uint8_t rp_id_hash[32];
     uint8_t master_key[PROVISION_MASTER_KEY_LEN];
@@ -245,6 +248,15 @@ int ctap2_make_credential(const uint8_t *params, size_t params_len, uint8_t *res
         return reply_status(resp, resp_len, CTAP2_ERR_UNSUPPORTED_ALGORITHM);
     }
 
+    pin_verified = clientpin_is_pin_set() != 0;
+    if (pin_verified) {
+        int pin_rc = clientpin_verify_cbor_request(params, params_len, 0x08, 0x09,
+                                                    client_data_hash, client_data_hash_len);
+        if (pin_rc != CTAP2_OK) {
+            return reply_status(resp, resp_len, (uint8_t)pin_rc);
+        }
+    }
+
     ctaphid_keepalive_arm(CTAPHID_KEEPALIVE_STATUS_UPNEEDED);
     if (!up_wait_for_present(CTAP2_UP_TIMEOUT_MS)) {
         ctaphid_keepalive_disarm();
@@ -272,7 +284,7 @@ int ctap2_make_credential(const uint8_t *params, size_t params_len, uint8_t *res
 
     memcpy(auth_data, rp_id_hash, 32);
     auth_off = 32;
-    auth_data[auth_off++] = (uint8_t)(FLAG_UP | FLAG_AT);
+    auth_data[auth_off++] = (uint8_t)(FLAG_UP | FLAG_AT | (pin_verified ? FLAG_UV : 0));
     write_be32(auth_data + auth_off, 0);
     auth_off += 4;
     memcpy(auth_data + auth_off, aaguid, 16);

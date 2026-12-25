@@ -476,6 +476,68 @@ int clientpin_derive_shared_secret(const uint8_t peer_pub[64],
     return CLIENTPIN_OK;
 }
 
+int clientpin_verify_cbor_request(const uint8_t *params, size_t params_len, int64_t param_label,
+                                  int64_t protocol_label, const uint8_t *signed_msg,
+                                  size_t signed_msg_len)
+{
+    QCBORDecodeContext ctx;
+    UsefulBufC encoded = {params, params_len};
+    UsefulBufC param = {NULL, 0};
+    int64_t protocol = 0;
+    QCBORError param_err;
+    QCBORError protocol_err;
+    uint8_t retries;
+    uint8_t mac[32];
+    int have_param;
+    int have_protocol;
+
+    if (!pin_is_set()) {
+        return CTAP2_OK;
+    }
+    if (params == NULL || params_len == 0) {
+        return CTAP2_ERR_PIN_REQUIRED;
+    }
+    if (read_retries(&retries) != CLIENTPIN_OK) {
+        return CTAP1_ERR_INVALID_COMMAND;
+    }
+    if (retries == 0u) {
+        return CTAP2_ERR_PIN_BLOCKED;
+    }
+
+    QCBORDecode_Init(&ctx, encoded, QCBOR_DECODE_MODE_NORMAL);
+    QCBORDecode_EnterMap(&ctx, NULL);
+
+    QCBORDecode_GetByteStringInMapN(&ctx, param_label, &param);
+    param_err = QCBORDecode_GetAndResetError(&ctx);
+    QCBORDecode_GetInt64InMapN(&ctx, protocol_label, &protocol);
+    protocol_err = QCBORDecode_GetAndResetError(&ctx);
+
+    QCBORDecode_ExitMap(&ctx);
+    (void)QCBORDecode_Finish(&ctx);
+
+    if ((param_err != QCBOR_SUCCESS && param_err != QCBOR_ERR_LABEL_NOT_FOUND) ||
+        (protocol_err != QCBOR_SUCCESS && protocol_err != QCBOR_ERR_LABEL_NOT_FOUND)) {
+        return CTAP2_ERR_INVALID_CBOR;
+    }
+    have_param = param_err == QCBOR_SUCCESS;
+    have_protocol = protocol_err == QCBOR_SUCCESS;
+    if (!have_param || !have_protocol) {
+        return CTAP2_ERR_PIN_REQUIRED;
+    }
+    if (protocol != CLIENTPIN_PROTOCOL_1 || param.len != 16 || param.ptr == NULL ||
+        signed_msg == NULL || !s_pin_token_valid) {
+        return CTAP2_ERR_PIN_AUTH_INVALID;
+    }
+    if (crypto_hmac_sha256(s_pin_token, sizeof(s_pin_token), signed_msg, signed_msg_len, mac) !=
+        0) {
+        return CTAP2_ERR_PIN_AUTH_INVALID;
+    }
+    if (!constant_time_equal(mac, (const uint8_t *)param.ptr, 16)) {
+        return CTAP2_ERR_PIN_AUTH_INVALID;
+    }
+    return CTAP2_OK;
+}
+
 int clientpin_handle(const uint8_t *params, size_t params_len, uint8_t *resp, size_t *resp_len)
 {
     QCBORDecodeContext ctx;

@@ -82,7 +82,7 @@ Protocol version: **1** only (`pinUvAuthProtocol` = 1).
 
 ### MakeCredential / GetAssertion updates
 
-- Honor `pinUvAuthParam` when PIN is set (verify HMAC over request using PIN token per CTAP2).
+- When `clientPin` is true, require `pinUvAuthProtocol = 1` and `pinUvAuthParam = LEFT(HMAC-SHA-256(pinUvAuthToken, clientDataHash), 16)` on MakeCredential and GetAssertion. Missing fields return `CTAP2_ERR_PIN_REQUIRED` (`0x36`); an unsupported protocol, missing/expired token, or mismatched HMAC returns `CTAP2_ERR_PIN_AUTH_INVALID` (`0x33`); a blocked retry counter returns `CTAP2_ERR_PIN_BLOCKED` (`0x32`). Set the UV flag (`0x04`) in authenticator data when verified.
 - Per-resident `signCount` increments on assertion for that slot.
 - Non-resident path from `005` remains supported.
 
@@ -120,7 +120,7 @@ Check a box only in the change that implements that task. One change implements 
 - [x] 006.2 ClientPIN shared secret — implement ECDH + `SHA-256(Z)` protocol 1 key derivation; locked by host test of derived key lengths.
 - [x] 006.3 setPIN — persist PIN hash (`LEFT(SHA-256(PIN), 16)`) and initialize retries to 8; locked by hardware set-PIN and GetInfo `clientPin` true.
 - [x] 006.4 changePIN and retries — implement changePIN and `test_clientpin_retry_clamp` (block at 0); locked by that test and a bad-PIN hardware check.
-- [ ] 006.5 getPINToken — issue encrypted pinUvAuthToken; locked by hardware getPINToken success path.
+- [x] 006.5 getPINToken — issue encrypted pinUvAuthToken; locked by hardware getPINToken success path.
 - [ ] 006.6 pinUvAuthParam enforcement — require/verify PIN token on MakeCredential/GetAssertion when PIN is set; locked by hardware gated make/assert.
 - [ ] 006.7 Resident key slots — flash-backed `rk_*` storage and MakeCredential `rk=true`; locked by `test_rk_slot_alloc` and `fido2-cred` resident registration.
 - [ ] 006.8 GetNextAssertion — implement `0x08` enumeration cursor for multiple resident matches; locked by a two-credential assertion scenario or documented single-match policy test when only one slot is filled.
