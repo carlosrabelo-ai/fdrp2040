@@ -6,6 +6,7 @@
 #include "crypto/crypto_hal.h"
 #include "ctaphid/ctaphid.h"
 #include "flash/flash_kv.h"
+#include "qcbor/qcbor_spiffy_decode.h"
 
 #include <cstring>
 #include <string>
@@ -13,13 +14,12 @@
 
 namespace {
 
-std::vector<uint8_t> build_make_credential_request(bool rk)
+std::vector<uint8_t> build_make_credential_request(bool rk, const uint8_t user_id[4])
 {
     uint8_t params[CTAPHID_MAX_MESSAGE];
     cbor_encoder_t enc;
     size_t params_len = 0;
     const uint8_t cdh[32] = {0};
-    const uint8_t user_id[4] = {0x01, 0x02, 0x03, 0x04};
 
     REQUIRE(cbor_encoder_init(&enc, params, sizeof(params)) == CBOR_HELPER_OK);
     cbor_encoder_open_map(&enc);
@@ -32,7 +32,7 @@ std::vector<uint8_t> build_make_credential_request(bool rk)
     cbor_encoder_close_map(&enc);
 
     cbor_encoder_open_map_in_map(&enc, 0x03);
-    cbor_encoder_add_bytes_to_map_sz(&enc, "id", user_id, sizeof(user_id));
+    cbor_encoder_add_bytes_to_map_sz(&enc, "id", user_id, 4);
     cbor_encoder_add_text_to_map_sz(&enc, "name", "user");
     cbor_encoder_add_text_to_map_sz(&enc, "displayName", "Test User");
     cbor_encoder_close_map(&enc);
@@ -93,6 +93,40 @@ std::vector<uint8_t> extract_auth_data(const uint8_t *resp, size_t resp_len)
     return auth_data;
 }
 
+std::vector<uint8_t> extract_credential_id(const uint8_t *resp, size_t resp_len)
+{
+    QCBORDecodeContext ctx;
+    UsefulBufC encoded = {resp + 1, resp_len - 1};
+    UsefulBufC id;
+
+    REQUIRE(resp[0] == CTAP2_OK);
+    QCBORDecode_Init(&ctx, encoded, QCBOR_DECODE_MODE_NORMAL);
+    QCBORDecode_EnterMap(&ctx, NULL);
+    QCBORDecode_EnterMapFromMapN(&ctx, 0x01);
+    REQUIRE(QCBORDecode_GetError(&ctx) == QCBOR_SUCCESS);
+    QCBORDecode_GetByteStringInMapSZ(&ctx, "id", &id);
+    REQUIRE(QCBORDecode_GetError(&ctx) == QCBOR_SUCCESS);
+    std::vector<uint8_t> out((const uint8_t *)id.ptr, (const uint8_t *)id.ptr + id.len);
+    QCBORDecode_ExitMap(&ctx);
+    QCBORDecode_ExitMap(&ctx);
+    REQUIRE(QCBORDecode_Finish(&ctx) == QCBOR_SUCCESS);
+    return out;
+}
+
+uint64_t extract_number_of_credentials(const uint8_t *resp, size_t resp_len)
+{
+    cbor_decoder_t dec;
+    uint64_t count = 0;
+
+    REQUIRE(resp[0] == CTAP2_OK);
+    REQUIRE(cbor_decoder_init(&dec, resp + 1, resp_len - 1) == CBOR_HELPER_OK);
+    REQUIRE(cbor_decoder_enter_map(&dec) == CBOR_HELPER_OK);
+    REQUIRE(cbor_decoder_get_uint_in_map(&dec, 0x05, &count) == CBOR_HELPER_OK);
+    REQUIRE(cbor_decoder_exit_map(&dec) == CBOR_HELPER_OK);
+    REQUIRE(cbor_decoder_finish(&dec) == CBOR_HELPER_OK);
+    return count;
+}
+
 } // namespace
 
 TEST_CASE("test_rk_slot_alloc", "[ctap2][resident]")
@@ -108,7 +142,8 @@ TEST_CASE("test_rk_slot_alloc", "[ctap2][resident]")
     REQUIRE(flash_kv_format() == FLASH_KV_OK);
     REQUIRE(provision_ensure() == PROVISION_OK);
 
-    std::vector<uint8_t> req = build_make_credential_request(true);
+    std::vector<uint8_t> req =
+        build_make_credential_request(true, expected_user_id);
     resp_len = sizeof(resp);
     REQUIRE(ctap2_handle_cbor(req.data(), req.size(), resp, &resp_len) == 0);
     REQUIRE(resp[0] == CTAP2_OK);
@@ -148,4 +183,66 @@ TEST_CASE("test_rk_slot_alloc", "[ctap2][resident]")
                            ((uint32_t)auth_data[35] << 8) | (uint32_t)auth_data[36];
         REQUIRE(counter == expected_count);
     }
+}
+
+TEST_CASE("test_rk_enumeration", "[ctap2][resident]")
+{
+    const uint8_t user_id1[4] = {1, 2, 3, 4};
+    const uint8_t user_id2[4] = {5, 6, 7, 8};
+    uint8_t resp[CTAPHID_MAX_MESSAGE];
+    size_t resp_len;
+
+    crypto_init();
+    REQUIRE(flash_kv_format() == FLASH_KV_OK);
+    REQUIRE(provision_ensure() == PROVISION_OK);
+
+    std::vector<uint8_t> cred_id1;
+    std::vector<uint8_t> cred_id2;
+
+    std::vector<uint8_t> req = build_make_credential_request(true, user_id1);
+    resp_len = sizeof(resp);
+    REQUIRE(ctap2_handle_cbor(req.data(), req.size(), resp, &resp_len) == 0);
+    REQUIRE(resp[0] == CTAP2_OK);
+    std::vector<uint8_t> auth_data = extract_auth_data(resp, resp_len);
+    REQUIRE(auth_data.size() >= 55 + RESIDENT_CRED_ID_LEN);
+    REQUIRE(((auth_data[53] << 8) | auth_data[54]) == RESIDENT_CRED_ID_LEN);
+    cred_id1.assign(auth_data.begin() + 55, auth_data.begin() + 55 + RESIDENT_CRED_ID_LEN);
+
+    req = build_make_credential_request(true, user_id2);
+    resp_len = sizeof(resp);
+    REQUIRE(ctap2_handle_cbor(req.data(), req.size(), resp, &resp_len) == 0);
+    REQUIRE(resp[0] == CTAP2_OK);
+    auth_data = extract_auth_data(resp, resp_len);
+    REQUIRE(auth_data.size() >= 55 + RESIDENT_CRED_ID_LEN);
+    REQUIRE(((auth_data[53] << 8) | auth_data[54]) == RESIDENT_CRED_ID_LEN);
+    cred_id2.assign(auth_data.begin() + 55, auth_data.begin() + 55 + RESIDENT_CRED_ID_LEN);
+    REQUIRE(cred_id1 != cred_id2);
+
+    req = build_get_assertion_request_rpid_only();
+    resp_len = sizeof(resp);
+    REQUIRE(ctap2_handle_cbor(req.data(), req.size(), resp, &resp_len) == 0);
+    REQUIRE(resp[0] == CTAP2_OK);
+    REQUIRE(extract_number_of_credentials(resp, resp_len) == 2);
+    std::vector<uint8_t> first_id = extract_credential_id(resp, resp_len);
+    std::vector<uint8_t> first_auth = extract_auth_data(resp, resp_len);
+    REQUIRE(first_id == cred_id1);
+    REQUIRE(first_auth.size() == 37);
+
+    const uint8_t next_req[] = {CTAP2_CMD_GET_NEXT_ASSERTION};
+    resp_len = sizeof(resp);
+    REQUIRE(ctap2_handle_cbor(next_req, sizeof(next_req), resp, &resp_len) == 0);
+    REQUIRE(resp[0] == CTAP2_OK);
+    std::vector<uint8_t> second_id = extract_credential_id(resp, resp_len);
+    std::vector<uint8_t> second_auth = extract_auth_data(resp, resp_len);
+    REQUIRE(second_id == cred_id2);
+    REQUIRE(second_auth.size() == 37);
+    REQUIRE(second_auth[32] == 0x01);
+
+    resp_len = sizeof(resp);
+    REQUIRE(ctap2_handle_cbor(next_req, sizeof(next_req), resp, &resp_len) == 0);
+    REQUIRE(resp[0] == CTAP2_ERR_NO_CREDENTIALS);
+
+    resp_len = sizeof(resp);
+    REQUIRE(ctap2_handle_cbor(next_req, sizeof(next_req), resp, &resp_len) == 0);
+    REQUIRE(resp[0] == CTAP2_ERR_NOT_ALLOWED);
 }

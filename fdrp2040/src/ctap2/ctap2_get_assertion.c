@@ -95,6 +95,93 @@ typedef struct {
     resident_credential_t resident;
 } selected_cred_t;
 
+typedef struct {
+    int active;
+    uint8_t rp_id_hash[32];
+    uint8_t client_data_hash[32];
+    uint8_t flags;
+    int next_slot;
+} assertion_cursor_t;
+
+static assertion_cursor_t s_cursor;
+
+void ctap2_get_assertion_clear_cursor(void)
+{
+    memset(&s_cursor, 0, sizeof(s_cursor));
+}
+
+static int encode_assertion_response(const selected_cred_t *sel, const uint8_t rp_id_hash[32],
+                                     const uint8_t client_data_hash[32], uint8_t flags,
+                                     uint32_t sign_count, size_t number_of_credentials,
+                                     uint8_t *resp, size_t *resp_len)
+{
+    uint8_t auth_data[37];
+    uint8_t sig_msg[37 + 32];
+    uint8_t hash[32];
+    uint8_t sig_rs[64];
+    uint8_t sig_der[72];
+    size_t sig_der_len;
+    cbor_encoder_t enc;
+    size_t cbor_len = 0;
+    size_t cap;
+
+    memcpy(auth_data, rp_id_hash, 32);
+    auth_data[32] = flags;
+    write_be32(auth_data + 33, sign_count);
+
+    memcpy(sig_msg, auth_data, sizeof(auth_data));
+    memcpy(sig_msg + sizeof(auth_data), client_data_hash, 32);
+    if (crypto_sha256(sig_msg, sizeof(sig_msg), hash) != 0 ||
+        crypto_ecdsa_p256_sign(sel->priv, hash, sig_rs) != 0) {
+        reply_status(resp, resp_len, CTAP1_ERR_INVALID_COMMAND);
+        return -1;
+    }
+    sig_der_len = ecdsa_rs_to_der(sig_rs, sig_der, sizeof(sig_der));
+    if (sig_der_len == 0) {
+        reply_status(resp, resp_len, CTAP1_ERR_INVALID_COMMAND);
+        return -1;
+    }
+
+    if (*resp_len < 2) {
+        reply_status(resp, resp_len, CTAP1_ERR_INVALID_COMMAND);
+        return -1;
+    }
+    cap = *resp_len - 1u;
+    if (cbor_encoder_init(&enc, resp + 1, cap) != CBOR_HELPER_OK) {
+        reply_status(resp, resp_len, CTAP1_ERR_INVALID_COMMAND);
+        return -1;
+    }
+
+    cbor_encoder_open_map(&enc);
+    cbor_encoder_open_map_in_map(&enc, 0x01);
+    cbor_encoder_add_text_to_map_sz(&enc, "type", "public-key");
+    cbor_encoder_add_bytes_to_map_sz(&enc, "id", sel->cred_id, sel->cred_id_len);
+    cbor_encoder_close_map(&enc);
+    cbor_encoder_add_bytes_to_map(&enc, 0x02, auth_data, sizeof(auth_data));
+    cbor_encoder_add_bytes_to_map(&enc, 0x03, sig_der, sig_der_len);
+    if (sel->resident_slot >= 0) {
+        cbor_encoder_open_map_in_map(&enc, 0x04);
+        cbor_encoder_add_bytes_to_map_sz(&enc, "id", sel->resident.user_id,
+                                         sel->resident.user_id_len);
+        cbor_encoder_add_text_to_map_sz(&enc, "name", sel->resident.user_name);
+        cbor_encoder_add_text_to_map_sz(&enc, "displayName", sel->resident.user_display_name);
+        cbor_encoder_close_map(&enc);
+    }
+    if (number_of_credentials > 1) {
+        cbor_encoder_add_uint_to_map(&enc, 0x05, (uint64_t)number_of_credentials);
+    }
+    cbor_encoder_close_map(&enc);
+
+    if (cbor_encoder_finish(&enc, &cbor_len) != CBOR_HELPER_OK) {
+        reply_status(resp, resp_len, CTAP1_ERR_INVALID_COMMAND);
+        return -1;
+    }
+
+    resp[0] = CTAP2_OK;
+    *resp_len = 1u + cbor_len;
+    return 0;
+}
+
 static int select_credential_from_id(const uint8_t master_key[32], const uint8_t rp_id_hash[32],
                                      const uint8_t *cred_id, size_t cred_id_len,
                                      selected_cred_t *sel, int *matched)
@@ -212,16 +299,11 @@ int ctap2_get_assertion(const uint8_t *params, size_t params_len, uint8_t *resp,
     int had_list = 0;
     int allow_rc;
     int pin_verified = 0;
+    int resident_count = 0;
     uint32_t sign_count = 0;
-    uint8_t auth_data[37];
-    uint8_t sig_msg[37 + 32];
-    uint8_t hash[32];
-    uint8_t sig_rs[64];
-    uint8_t sig_der[72];
-    size_t sig_der_len;
-    cbor_encoder_t enc;
-    size_t cbor_len = 0;
-    size_t cap;
+    uint8_t auth_flags;
+
+    ctap2_get_assertion_clear_cursor();
 
     if (params == NULL || params_len == 0) {
         return reply_status(resp, resp_len, CTAP2_ERR_MISSING_PARAMETER);
@@ -287,6 +369,10 @@ int ctap2_get_assertion(const uint8_t *params, size_t params_len, uint8_t *resp,
         sel.resident_slot = slot;
         sel.resident = entry;
         memset(resident_priv, 0, sizeof(resident_priv));
+        resident_count = resident_count_by_rp(rp_id_hash);
+        if (resident_count < 1) {
+            resident_count = 1;
+        }
     }
 
     ctaphid_keepalive_arm(CTAPHID_KEEPALIVE_STATUS_UPNEEDED);
@@ -313,51 +399,67 @@ int ctap2_get_assertion(const uint8_t *params, size_t params_len, uint8_t *resp,
         }
     }
 
-    memcpy(auth_data, rp_id_hash, 32);
-    auth_data[32] = (uint8_t)(FLAG_UP | (pin_verified ? FLAG_UV : 0));
-    write_be32(auth_data + 33, sign_count);
+    auth_flags = (uint8_t)(FLAG_UP | (pin_verified ? FLAG_UV : 0));
+    size_t number_of_credentials =
+        (!had_list && sel.resident_slot >= 0 && resident_count > 1) ? (size_t)resident_count : 0;
+    if (encode_assertion_response(&sel, rp_id_hash, (const uint8_t *)cdh.ptr, auth_flags,
+                                  sign_count, number_of_credentials, resp, resp_len) != 0) {
+        return 0;
+    }
+    if (number_of_credentials > 1) {
+        s_cursor.active = 1;
+        memcpy(s_cursor.rp_id_hash, rp_id_hash, sizeof(s_cursor.rp_id_hash));
+        memcpy(s_cursor.client_data_hash, cdh.ptr, sizeof(s_cursor.client_data_hash));
+        s_cursor.flags = auth_flags;
+        s_cursor.next_slot = sel.resident_slot + 1;
+    }
+    return 0;
+}
 
-    memcpy(sig_msg, auth_data, sizeof(auth_data));
-    memcpy(sig_msg + sizeof(auth_data), cdh.ptr, 32);
-    if (crypto_sha256(sig_msg, sizeof(sig_msg), hash) != 0 ||
-        crypto_ecdsa_p256_sign(sel.priv, hash, sig_rs) != 0) {
+int ctap2_get_next_assertion(const uint8_t *params, size_t params_len, uint8_t *resp,
+                             size_t *resp_len)
+{
+    uint8_t master_key[PROVISION_MASTER_KEY_LEN];
+    selected_cred_t sel;
+    resident_credential_t entry;
+    uint8_t priv[32];
+    uint32_t sign_count = 0;
+    int slot = -1;
+
+    (void)params;
+    (void)params_len;
+
+    if (!s_cursor.active) {
+        return reply_status(resp, resp_len, CTAP2_ERR_NOT_ALLOWED);
+    }
+    if (provision_get_master_key(master_key) != PROVISION_OK) {
+        ctap2_get_assertion_clear_cursor();
         return reply_status(resp, resp_len, CTAP1_ERR_INVALID_COMMAND);
     }
-    sig_der_len = ecdsa_rs_to_der(sig_rs, sig_der, sizeof(sig_der));
-    if (sig_der_len == 0) {
+    if (resident_find_by_rp(master_key, s_cursor.rp_id_hash, s_cursor.next_slot, &slot, &entry,
+                            priv) != RESIDENT_OK) {
+        ctap2_get_assertion_clear_cursor();
+        return reply_status(resp, resp_len, CTAP2_ERR_NO_CREDENTIALS);
+    }
+    if (resident_increment_counter(slot, &sign_count) != RESIDENT_OK) {
+        ctap2_get_assertion_clear_cursor();
         return reply_status(resp, resp_len, CTAP1_ERR_INVALID_COMMAND);
     }
 
-    if (*resp_len < 2) {
-        return reply_status(resp, resp_len, CTAP1_ERR_INVALID_COMMAND);
-    }
-    cap = *resp_len - 1u;
-    if (cbor_encoder_init(&enc, resp + 1, cap) != CBOR_HELPER_OK) {
-        return reply_status(resp, resp_len, CTAP1_ERR_INVALID_COMMAND);
-    }
+    memset(&sel, 0, sizeof(sel));
+    memcpy(sel.cred_id, entry.cred_id, RESIDENT_CRED_ID_LEN);
+    sel.cred_id_len = RESIDENT_CRED_ID_LEN;
+    memcpy(sel.priv, priv, sizeof(sel.priv));
+    memcpy(sel.pub, entry.public_key, sizeof(sel.pub));
+    sel.resident_slot = slot;
+    sel.resident = entry;
+    memset(priv, 0, sizeof(priv));
 
-    cbor_encoder_open_map(&enc);
-    cbor_encoder_open_map_in_map(&enc, 0x01);
-    cbor_encoder_add_text_to_map_sz(&enc, "type", "public-key");
-    cbor_encoder_add_bytes_to_map_sz(&enc, "id", sel.cred_id, sel.cred_id_len);
-    cbor_encoder_close_map(&enc);
-    cbor_encoder_add_bytes_to_map(&enc, 0x02, auth_data, sizeof(auth_data));
-    cbor_encoder_add_bytes_to_map(&enc, 0x03, sig_der, sig_der_len);
-    if (sel.resident_slot >= 0) {
-        cbor_encoder_open_map_in_map(&enc, 0x04);
-        cbor_encoder_add_bytes_to_map_sz(&enc, "id", sel.resident.user_id,
-                                         sel.resident.user_id_len);
-        cbor_encoder_add_text_to_map_sz(&enc, "name", sel.resident.user_name);
-        cbor_encoder_add_text_to_map_sz(&enc, "displayName", sel.resident.user_display_name);
-        cbor_encoder_close_map(&enc);
+    if (encode_assertion_response(&sel, s_cursor.rp_id_hash, s_cursor.client_data_hash,
+                                  s_cursor.flags, sign_count, 0, resp, resp_len) != 0) {
+        ctap2_get_assertion_clear_cursor();
+        return 0;
     }
-    cbor_encoder_close_map(&enc);
-
-    if (cbor_encoder_finish(&enc, &cbor_len) != CBOR_HELPER_OK) {
-        return reply_status(resp, resp_len, CTAP1_ERR_INVALID_COMMAND);
-    }
-
-    resp[0] = CTAP2_OK;
-    *resp_len = 1u + cbor_len;
+    s_cursor.next_slot = slot + 1;
     return 0;
 }

@@ -68,8 +68,8 @@ Protocol version: **1** only (`pinUvAuthProtocol` = 1).
   - Allocate a free slot `rk_0` .. `rk_{N-1}` (N compile-time, minimum **8** slots).
   - Persist: `rpIdHash`, user id, user name/displayName (truncated to fixed caps), credential public key, credential id, per-credential `signCount` (uint32).
   - **Normative private-key storage:** 32-byte private seed encrypted with AES-256-CBC using key `HMAC-SHA256(master_key, "rk-wrap")[0..31]` and a per-slot IV stored alongside.
-- GetAssertion without allowList enumerates resident credentials for `rpId`.
-- Implement `authenticatorGetNextAssertion` (`0x08`) with a short-lived enumeration cursor when multiple matches exist.
+- GetAssertion without allowList enumerates resident credentials for `rpId`; when multiple credentials match, the response includes `numberOfCredentials` (`0x05`) and opens a short-lived enumeration cursor.
+- `authenticatorGetNextAssertion` (`0x08`) returns the remaining resident assertions using the saved `rpIdHash`, `clientDataHash`, and UV/UP flags; it returns `CTAP2_ERR_NO_CREDENTIALS` (`0x2E`) once exhausted. Calling it with no active cursor returns `CTAP2_ERR_NOT_ALLOWED` (`0x30`). Any other CTAP2 command clears the cursor.
 - GetInfo `options.rk` becomes true in this spec.
 
 ### `authenticatorReset` (`0x07`)

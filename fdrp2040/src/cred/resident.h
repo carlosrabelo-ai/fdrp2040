@@ -49,6 +49,8 @@ int resident_find_by_cred_id(const uint8_t master_key[32], const uint8_t rp_id_h
 int resident_find_by_rp(const uint8_t master_key[32], const uint8_t rp_id_hash[32], int start_slot,
                         int *slot_out, resident_credential_t *entry_out, uint8_t priv_out[32]);
 
+int resident_count_by_rp(const uint8_t rp_id_hash[32]);
+
 int resident_increment_counter(int slot, uint32_t *new_count_out);
 
 #ifdef __cplusplus

@@ -82,11 +82,16 @@ int ctap2_handle_cbor(const uint8_t *req, size_t req_len, uint8_t *resp, size_t 
     }
 
     cmd = req[0];
+    if (cmd != CTAP2_CMD_GET_NEXT_ASSERTION) {
+        ctap2_get_assertion_clear_cursor();
+    }
     switch (cmd) {
     case CTAP2_CMD_MAKE_CREDENTIAL:
         return ctap2_make_credential(req + 1, req_len - 1u, resp, resp_len);
     case CTAP2_CMD_GET_ASSERTION:
         return ctap2_get_assertion(req + 1, req_len - 1u, resp, resp_len);
+    case CTAP2_CMD_GET_NEXT_ASSERTION:
+        return ctap2_get_next_assertion(req + 1, req_len - 1u, resp, resp_len);
     case CTAP2_CMD_GET_INFO:
         return handle_get_info(resp, resp_len);
     case CTAP2_CMD_CLIENT_PIN:

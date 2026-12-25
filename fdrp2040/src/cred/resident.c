@@ -309,6 +309,24 @@ int resident_find_by_rp(const uint8_t master_key[32], const uint8_t rp_id_hash[3
     return RESIDENT_ERR_NOT_FOUND;
 }
 
+int resident_count_by_rp(const uint8_t rp_id_hash[32])
+{
+    int count = 0;
+
+    if (rp_id_hash == NULL) {
+        return RESIDENT_ERR;
+    }
+    for (int i = 0; (unsigned)i < RESIDENT_MAX_SLOTS; i++) {
+        uint8_t raw[RESIDENT_RECORD_LEN];
+
+        if (read_raw_slot(i, raw) == RESIDENT_OK &&
+            memcmp(raw + OFF_RP_ID_HASH, rp_id_hash, 32) == 0) {
+            count++;
+        }
+    }
+    return count;
+}
+
 int resident_increment_counter(int slot, uint32_t *new_count_out)
 {
     uint8_t raw[RESIDENT_RECORD_LEN];

@@ -9,6 +9,9 @@ extern "C" {
 #endif
 
 int ctap2_get_assertion(const uint8_t *params, size_t params_len, uint8_t *resp, size_t *resp_len);
+int ctap2_get_next_assertion(const uint8_t *params, size_t params_len, uint8_t *resp,
+                             size_t *resp_len);
+void ctap2_get_assertion_clear_cursor(void);
 
 #ifdef __cplusplus
 }
