@@ -12,7 +12,7 @@ A host can set and use ClientPIN protocol 1, create resident Passkeys (`rk: true
 From [000-constitution.md](000-constitution.md):
 
 - ClientPIN protocol 1: ECDH P-256 + `SHA-256(Z)` + AES-256-CBC.
-- Subcommands: `getKeyAgreement`, `setPIN`, `changePIN`, `getPINToken`.
+- Subcommands: `getRetries`, `getKeyAgreement`, `setPIN`, `changePIN`, `getPINToken`.
 - `pinRetries` persisted; lock after **8** consecutive failures.
 - `authenticatorReset` requires physical presence within **10 seconds** after boot; regenerates master key and AAGUID; securely erases the flash KV region.
 - Resident credentials stored in flash slots (`rk_N`).
@@ -42,10 +42,14 @@ Protocol version: **1** only (`pinUvAuthProtocol` = 1).
 - New PIN length: 4..63 UTF-8 bytes.
 - Store `pin_hash = LEFT(SHA-256(PIN), 16)` in flash and set `pin_retries` to 8; GetInfo `clientPin` option becomes true.
 
+#### `getRetries`
+
+- Returns `CTAP2_OK` with CBOR map `{0x03: pinRetries}`; when no PIN is set, reports **8**.
+
 #### `changePIN`
 
-- Requires valid PIN proof; on failure decrement `pinRetries`; at 0, refuse further PIN operations with `CTAP2_ERR_PIN_BLOCKED` (`0x32`).
-- On success, update hash/salt and restore `pin_retries` to 8.
+- Requires valid PIN proof (`pinUvAuthParam` over `newPinEnc || pinHashEnc`) and matching encrypted old PIN hash; on old-PIN mismatch decrement `pinRetries` and include the remaining retries in `{0x03: pinRetries}`; at 0, refuse further PIN operations with `CTAP2_ERR_PIN_BLOCKED` (`0x32`) and retries `0`.
+- On success, update the PIN hash and restore `pin_retries` to 8.
 
 #### `getPINToken`
 
@@ -114,7 +118,7 @@ Check a box only in the change that implements that task. One change implements 
 - [x] 006.1 ClientPIN key agreement — implement `getKeyAgreement` and COSE_Key response; locked by host/firmware self-test of public key length/format.
 - [x] 006.2 ClientPIN shared secret — implement ECDH + `SHA-256(Z)` protocol 1 key derivation; locked by host test of derived key lengths.
 - [x] 006.3 setPIN — persist PIN hash (`LEFT(SHA-256(PIN), 16)`) and initialize retries to 8; locked by hardware set-PIN and GetInfo `clientPin` true.
-- [ ] 006.4 changePIN and retries — implement changePIN and `test_clientpin_retry_clamp` (block at 0); locked by that test and a bad-PIN hardware check.
+- [x] 006.4 changePIN and retries — implement changePIN and `test_clientpin_retry_clamp` (block at 0); locked by that test and a bad-PIN hardware check.
 - [ ] 006.5 getPINToken — issue encrypted pinUvAuthToken; locked by hardware getPINToken success path.
 - [ ] 006.6 pinUvAuthParam enforcement — require/verify PIN token on MakeCredential/GetAssertion when PIN is set; locked by hardware gated make/assert.
 - [ ] 006.7 Resident key slots — flash-backed `rk_*` storage and MakeCredential `rk=true`; locked by `test_rk_slot_alloc` and `fido2-cred` resident registration.

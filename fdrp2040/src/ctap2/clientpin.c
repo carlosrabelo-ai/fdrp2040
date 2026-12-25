@@ -29,12 +29,104 @@ static int reply_status(uint8_t *resp, size_t *resp_len, uint8_t status)
     return 0;
 }
 
+static int read_pin_hash(uint8_t hash[CLIENTPIN_PIN_HASH_LEN])
+{
+    size_t len = CLIENTPIN_PIN_HASH_LEN;
+
+    if (flash_kv_get(KEY_PIN_HASH, hash, &len) != FLASH_KV_OK || len != CLIENTPIN_PIN_HASH_LEN) {
+        return CLIENTPIN_ERR;
+    }
+    return CLIENTPIN_OK;
+}
+
 static int pin_is_set(void)
 {
     uint8_t hash[CLIENTPIN_PIN_HASH_LEN];
-    size_t len = sizeof(hash);
+    return read_pin_hash(hash) == CLIENTPIN_OK;
+}
 
-    return flash_kv_get(KEY_PIN_HASH, hash, &len) == FLASH_KV_OK && len == CLIENTPIN_PIN_HASH_LEN;
+static int read_retries(uint8_t *retries)
+{
+    uint8_t value = CLIENTPIN_PIN_RETRIES_MAX;
+    size_t len = sizeof(value);
+
+    if (retries == NULL) {
+        return CLIENTPIN_ERR;
+    }
+    if (flash_kv_get(KEY_PIN_RETRIES, &value, &len) == FLASH_KV_OK && len == sizeof(value)) {
+        *retries = value;
+    } else {
+        *retries = CLIENTPIN_PIN_RETRIES_MAX;
+    }
+    return CLIENTPIN_OK;
+}
+
+static int write_retries(uint8_t retries)
+{
+    return flash_kv_set(KEY_PIN_RETRIES, &retries, sizeof(retries)) == FLASH_KV_OK ? CLIENTPIN_OK
+                                                                                 : CLIENTPIN_ERR;
+}
+
+static int decrement_retries(uint8_t *remaining)
+{
+    uint8_t retries;
+
+    if (read_retries(&retries) != CLIENTPIN_OK) {
+        return CLIENTPIN_ERR;
+    }
+    if (retries > 0u) {
+        retries--;
+    }
+    if (write_retries(retries) != CLIENTPIN_OK) {
+        return CLIENTPIN_ERR;
+    }
+    if (remaining != NULL) {
+        *remaining = retries;
+    }
+    return CLIENTPIN_OK;
+}
+
+static int constant_time_equal(const uint8_t *a, const uint8_t *b, size_t len)
+{
+    uint8_t diff = 0;
+
+    for (size_t i = 0; i < len; i++) {
+        diff |= (uint8_t)(a[i] ^ b[i]);
+    }
+    return diff == 0;
+}
+
+static int reply_status_with_retries(uint8_t *resp, size_t *resp_len, uint8_t status,
+                                     uint8_t retries)
+{
+    cbor_encoder_t enc;
+    size_t cbor_len = 0;
+
+    if (*resp_len < 2) {
+        return reply_status(resp, resp_len, status);
+    }
+    if (cbor_encoder_init(&enc, resp + 1, *resp_len - 1u) != CBOR_HELPER_OK) {
+        return reply_status(resp, resp_len, status);
+    }
+    cbor_encoder_open_map(&enc);
+    cbor_encoder_add_uint_to_map(&enc, 0x03, retries);
+    cbor_encoder_close_map(&enc);
+    if (cbor_encoder_finish(&enc, &cbor_len) != CBOR_HELPER_OK) {
+        return reply_status(resp, resp_len, status);
+    }
+    resp[0] = status;
+    *resp_len = 1u + cbor_len;
+    return 0;
+}
+
+static int handle_get_retries(uint8_t *resp, size_t *resp_len)
+{
+    uint8_t retries;
+
+    if (read_retries(&retries) != CLIENTPIN_OK) {
+        return reply_status(resp, resp_len, CTAP1_ERR_INVALID_COMMAND);
+    }
+    return reply_status_with_retries(resp, resp_len, CTAP2_OK, retries);
 }
 
 static int parse_cose_ec2_xy(QCBORDecodeContext *ctx, uint8_t peer_pub[64])
@@ -175,6 +267,85 @@ static int handle_set_pin(const uint8_t peer_pub[64], const uint8_t *new_pin_enc
     return reply_status(resp, resp_len, CTAP2_OK);
 }
 
+static int handle_change_pin(const uint8_t peer_pub[64], const uint8_t *new_pin_enc,
+                             size_t new_pin_enc_len, const uint8_t *pin_hash_enc,
+                             size_t pin_hash_enc_len, const uint8_t *pin_uv_auth,
+                             size_t pin_uv_auth_len, uint8_t *resp, size_t *resp_len)
+{
+    uint8_t shared[CLIENTPIN_SHARED_SECRET_LEN];
+    uint8_t aes_key[CLIENTPIN_AES_KEY_LEN];
+    uint8_t hmac_key[CLIENTPIN_HMAC_KEY_LEN];
+    uint8_t iv[16];
+    uint8_t padded[64];
+    uint8_t stored_hash[CLIENTPIN_PIN_HASH_LEN];
+    uint8_t dec_hash[CLIENTPIN_PIN_HASH_LEN];
+    uint8_t auth_msg[64 + CLIENTPIN_PIN_HASH_LEN];
+    uint8_t retries;
+    size_t pin_len;
+    size_t i;
+
+    if (!pin_is_set()) {
+        return reply_status(resp, resp_len, CTAP2_ERR_NOT_ALLOWED);
+    }
+    if (new_pin_enc == NULL || new_pin_enc_len != 64 || pin_hash_enc == NULL ||
+        pin_hash_enc_len != CLIENTPIN_PIN_HASH_LEN || pin_uv_auth == NULL) {
+        return reply_status(resp, resp_len, CTAP2_ERR_MISSING_PARAMETER);
+    }
+    if (read_retries(&retries) != CLIENTPIN_OK) {
+        return reply_status(resp, resp_len, CTAP1_ERR_INVALID_COMMAND);
+    }
+    if (retries == 0u) {
+        return reply_status_with_retries(resp, resp_len, CTAP2_ERR_PIN_BLOCKED, 0);
+    }
+    if (read_pin_hash(stored_hash) != CLIENTPIN_OK) {
+        return reply_status(resp, resp_len, CTAP1_ERR_INVALID_COMMAND);
+    }
+    if (clientpin_derive_shared_secret(peer_pub, shared, aes_key, hmac_key) != CLIENTPIN_OK) {
+        return reply_status(resp, resp_len, CTAP2_ERR_PIN_AUTH_INVALID);
+    }
+
+    memcpy(auth_msg, new_pin_enc, 64);
+    memcpy(auth_msg + 64, pin_hash_enc, CLIENTPIN_PIN_HASH_LEN);
+    if (verify_pin_uv_auth(hmac_key, auth_msg, sizeof(auth_msg), pin_uv_auth, pin_uv_auth_len) !=
+        CLIENTPIN_OK) {
+        return reply_status(resp, resp_len, CTAP2_ERR_PIN_AUTH_INVALID);
+    }
+
+    memset(iv, 0, sizeof(iv));
+    if (crypto_aes256_cbc_decrypt(aes_key, iv, pin_hash_enc, CLIENTPIN_PIN_HASH_LEN, dec_hash) !=
+        0) {
+        return reply_status(resp, resp_len, CTAP2_ERR_PIN_AUTH_INVALID);
+    }
+    if (!constant_time_equal(dec_hash, stored_hash, CLIENTPIN_PIN_HASH_LEN)) {
+        if (decrement_retries(&retries) != CLIENTPIN_OK) {
+            return reply_status(resp, resp_len, CTAP1_ERR_INVALID_COMMAND);
+        }
+        if (retries == 0u) {
+            return reply_status_with_retries(resp, resp_len, CTAP2_ERR_PIN_BLOCKED, 0);
+        }
+        return reply_status_with_retries(resp, resp_len, CTAP2_ERR_PIN_INVALID, retries);
+    }
+
+    if (crypto_aes256_cbc_decrypt(aes_key, iv, new_pin_enc, 64, padded) != 0) {
+        return reply_status(resp, resp_len, CTAP2_ERR_PIN_AUTH_INVALID);
+    }
+    pin_len = 0;
+    for (i = 0; i < sizeof(padded); i++) {
+        if (padded[i] == 0) {
+            pin_len = i;
+            break;
+        }
+    }
+    if (pin_len < CLIENTPIN_PIN_MIN_LEN || pin_len > CLIENTPIN_PIN_MAX_LEN) {
+        return reply_status(resp, resp_len, CTAP2_ERR_PIN_AUTH_INVALID);
+    }
+
+    if (store_pin(padded, pin_len) != CLIENTPIN_OK) {
+        return reply_status(resp, resp_len, CTAP1_ERR_INVALID_COMMAND);
+    }
+    return reply_status(resp, resp_len, CTAP2_OK);
+}
+
 int clientpin_init(void)
 {
     if (crypto_p256_keypair(s_ka_priv, s_ka_pub) != 0) {
@@ -234,6 +405,7 @@ int clientpin_handle(const uint8_t *params, size_t params_len, uint8_t *resp, si
     uint8_t peer_pub[64];
     int have_peer = 0;
     UsefulBufC new_pin_enc = {NULL, 0};
+    UsefulBufC pin_hash_enc = {NULL, 0};
     UsefulBufC pin_uv_auth = {NULL, 0};
     QCBORError err;
 
@@ -287,10 +459,18 @@ int clientpin_handle(const uint8_t *params, size_t params_len, uint8_t *resp, si
         return reply_status(resp, resp_len, CTAP2_ERR_INVALID_CBOR);
     }
 
+    QCBORDecode_GetByteStringInMapN(&ctx, 0x06, &pin_hash_enc);
+    err = QCBORDecode_GetAndResetError(&ctx);
+    if (err != QCBOR_SUCCESS && err != QCBOR_ERR_LABEL_NOT_FOUND) {
+        return reply_status(resp, resp_len, CTAP2_ERR_INVALID_CBOR);
+    }
+
     QCBORDecode_ExitMap(&ctx);
     (void)QCBORDecode_Finish(&ctx);
 
     switch ((uint8_t)sub) {
+    case CLIENTPIN_SUB_GET_RETRIES:
+        return handle_get_retries(resp, resp_len);
     case CLIENTPIN_SUB_GET_KEY_AGREEMENT:
         return handle_get_key_agreement(resp, resp_len);
     case CLIENTPIN_SUB_SET_PIN:
@@ -299,6 +479,14 @@ int clientpin_handle(const uint8_t *params, size_t params_len, uint8_t *resp, si
         }
         return handle_set_pin(peer_pub, (const uint8_t *)new_pin_enc.ptr, new_pin_enc.len,
                               (const uint8_t *)pin_uv_auth.ptr, pin_uv_auth.len, resp, resp_len);
+    case CLIENTPIN_SUB_CHANGE_PIN:
+        if (!have_peer) {
+            return reply_status(resp, resp_len, CTAP2_ERR_MISSING_PARAMETER);
+        }
+        return handle_change_pin(peer_pub, (const uint8_t *)new_pin_enc.ptr, new_pin_enc.len,
+                                 (const uint8_t *)pin_hash_enc.ptr, pin_hash_enc.len,
+                                 (const uint8_t *)pin_uv_auth.ptr, pin_uv_auth.len, resp,
+                                 resp_len);
     default:
         return reply_status(resp, resp_len, CTAP1_ERR_INVALID_COMMAND);
     }
