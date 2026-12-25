@@ -82,7 +82,7 @@ Behavior:
 
 1. Validate parameters; unsupported alg → `CTAP2_ERR_UNSUPPORTED_ALGORITHM` (`0x26`).
 2. Enforce user presence via `up_wait_for_present` (CTAPHID keep-alive status `0x02`).
-3. If `options.rk` is true, return `CTAP2_ERR_UNSUPPORTED_OPTION` (`0x2B`) in this spec.
+3. If `options.rk` is true, return `CTAP2_ERR_UNSUPPORTED_OPTION` (`0x2B`) in this spec (`006` replaces this with resident-key storage).
 4. Create non-resident credential ID as above; produce authenticator data with UP bit set, attested credential data including AAGUID, credential ID, and COSE_Key (EC2 P-256).
 5. Sign `authenticatorData || clientDataHash` with the credential private key (ECDSA P-256; packed self-attestation `sig`).
 6. Attestation statement `fmt` = `packed`, `attStmt` with `alg` = `-7` and `sig` by the **credential key**; no x5c chain.
@@ -136,7 +136,7 @@ switches on `req[0]` and fills `resp`. CTAPHID CBOR calls this after reassembly.
   - `test_cbor_getinfo_roundtrip`
   - `test_provision_persists_aaguid`
   - `test_cred_derive_deterministic`
-  - `test_make_credential_reject_rk`
+  - `test_make_credential_reject_rk` (historical; replaced by `test_rk_slot_alloc` when `006` enables resident keys)
 - **Mid-spec human checkpoint (after GetInfo + provisioning tasks):** `fido2-token -I <dev>` shows versions including `FIDO_2_0`, `maxMsgSize` 1200, and a stable AAGUID across reboot. This is the first time `-I` is required to succeed.
 - **End human checkpoint (Milestone 3):**
   - `fido2-cred` creates a non-resident credential with user touch

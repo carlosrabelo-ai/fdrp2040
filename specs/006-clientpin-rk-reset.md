@@ -1,6 +1,6 @@
 # 006 — ClientPIN, resident keys, and Reset
 
-- Status: `implementing`
+- Status: `done`
 - Depends on: `001`, `002`, `003`, `004`, `005`
 
 ## Goal
@@ -125,4 +125,4 @@ Check a box only in the change that implements that task. One change implements 
 - [x] 006.7 Resident key slots — flash-backed `rk_*` storage and MakeCredential `rk=true`; locked by `test_rk_slot_alloc` and `fido2-cred` resident registration.
 - [x] 006.8 GetNextAssertion — implement `0x08` enumeration cursor for multiple resident matches; locked by a two-credential assertion scenario or documented single-match policy test when only one slot is filled.
 - [x] 006.9 authenticatorReset — 10 s boot window, presence, format, regenerate secrets; locked by `test_reset_window` and hardware reset check.
-- [ ] 006.10 Conformance demo — add `demos/conformance.md` listing Milestone 4 libfido2 commands; locked by file presence and successful dry-run notes in Acceptance.
+- [x] 006.10 Conformance demo — add `demos/conformance.md` listing Milestone 4 libfido2 commands; locked by file presence and successful dry-run notes in Acceptance.

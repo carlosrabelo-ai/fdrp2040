@@ -27,6 +27,7 @@ The repository is a single-component Pico SDK firmware project with a **skeleton
 | `fdrp2040/src/usb/usb_descriptors.h` | Public USB descriptor helpers and VID/PID macros |
 | `fdrp2040/src/ctaphid/ctaphid.c` / `ctaphid.h` | CTAPHID framing, channel state machine, keep-alive |
 | `fdrp2040/src/ctap2/ctap2.c` / `ctap2.h` | CTAP2 command dispatch and authenticator methods |
+| `fdrp2040/src/ctap2/ctap2_reset.c` / `ctap2_reset.h` | `authenticatorReset` window, presence, and wipe |
 | `fdrp2040/src/ctap2/cbor_helpers.c` / `cbor_helpers.h` | QCBOR encode/decode helpers with fixed buffers |
 | `fdrp2040/src/flash/flash_kv.c` / `flash_kv.h` | Persistent key-value store in the last 64 KiB of SPI flash |
 | `fdrp2040/src/board/user_presence.c` / `user_presence.h` | BOOTSEL / GPIO presence with debounce and LED feedback |
