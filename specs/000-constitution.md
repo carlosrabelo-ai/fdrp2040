@@ -31,7 +31,8 @@ The repository is a single-component Pico SDK firmware project with a **skeleton
 | `fdrp2040/src/flash/flash_kv.c` / `flash_kv.h` | Persistent key-value store in the last 64 KiB of SPI flash |
 | `fdrp2040/src/board/user_presence.c` / `user_presence.h` | BOOTSEL / GPIO presence with debounce and LED feedback |
 | `fdrp2040/src/crypto/crypto_hal.c` / `crypto_hal.h` | SHA-256, HMAC-SHA256, AES-256-CBC, ECDSA/ECDH P-256, CSPRNG |
-| `fdrp2040/src/cred/credential.c` / `credential.h` | Non-resident derivation and resident-key slot management |
+| `fdrp2040/src/cred/credential.c` / `credential.h` | Non-resident credential derivation |
+| `fdrp2040/src/cred/resident.c` / `resident.h` | Resident credential slot storage (`rk_N`) |
 | `fdrp2040/tests/` | Host Catch2 tests (`bin/fdrp2040-tests`) |
 | `fdrp2040/lib/` | Local host test dependency cache (Catch2 `catch.hpp` downloaded by `make setup`; git-ignored) |
 | `third_party/qcbor/` | Local QCBOR 1.7.1 checkout fetched by `make setup` (git-ignored; static buffers; no heap) |

@@ -23,6 +23,7 @@ int provision_get_master_key(uint8_t out[PROVISION_MASTER_KEY_LEN]);
 int provision_get_aaguid(uint8_t out[PROVISION_AAGUID_LEN]);
 int provision_get_sign_count(uint32_t *out);
 int provision_set_sign_count(uint32_t value);
+int provision_reset(void);
 
 #ifdef __cplusplus
 }

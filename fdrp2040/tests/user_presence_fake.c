@@ -4,6 +4,17 @@
 
 static up_poll_fn s_poll;
 static int s_present = 1;
+static uint32_t s_now_ms;
+
+void up_fake_set_millis(uint32_t ms)
+{
+    s_now_ms = ms;
+}
+
+void up_fake_set_present(int present)
+{
+    s_present = present;
+}
 
 void up_init(void)
 {
@@ -36,5 +47,5 @@ void up_wink(uint32_t duration_ms)
 
 uint32_t up_millis_since_boot(void)
 {
-    return 0;
+    return s_now_ms;
 }

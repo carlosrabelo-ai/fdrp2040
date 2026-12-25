@@ -28,6 +28,7 @@ extern "C" {
 #define CTAP2_CMD_GET_ASSERTION   0x02u
 #define CTAP2_CMD_GET_INFO        0x04u
 #define CTAP2_CMD_CLIENT_PIN      0x06u
+#define CTAP2_CMD_RESET           0x07u
 #define CTAP2_CMD_GET_NEXT_ASSERTION 0x08u
 
 /**

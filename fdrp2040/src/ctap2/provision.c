@@ -124,3 +124,11 @@ int provision_set_sign_count(uint32_t value)
 {
     return store_u32_le(KEY_SIGN_COUNT, value);
 }
+
+int provision_reset(void)
+{
+    if (flash_kv_format() != FLASH_KV_OK) {
+        return PROVISION_ERR;
+    }
+    return provision_ensure();
+}

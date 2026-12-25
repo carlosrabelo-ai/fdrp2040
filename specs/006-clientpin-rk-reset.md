@@ -75,7 +75,7 @@ Protocol version: **1** only (`pinUvAuthProtocol` = 1).
 ### `authenticatorReset` (`0x07`)
 
 1. If `up_millis_since_boot() > 10000`, return `CTAP2_ERR_NOT_ALLOWED` (`0x30`).
-2. Require user presence within the remaining window (keep-alive status `0x02`).
+2. Require user presence within the remaining window (keep-alive status `0x02`); absence returns `CTAP2_ERR_NOT_ALLOWED` (`0x30`).
 3. `flash_kv_format()` erase of the managed 64 KiB region.
 4. Generate new `master_key` and `aaguid`; clear PIN state and all `rk_*` slots; reset `sign_count`.
 5. Respond success `0x00`.
@@ -123,6 +123,6 @@ Check a box only in the change that implements that task. One change implements 
 - [x] 006.5 getPINToken — issue encrypted pinUvAuthToken; locked by hardware getPINToken success path.
 - [x] 006.6 pinUvAuthParam enforcement — require/verify PIN token on MakeCredential/GetAssertion when PIN is set; locked by hardware gated make/assert.
 - [x] 006.7 Resident key slots — flash-backed `rk_*` storage and MakeCredential `rk=true`; locked by `test_rk_slot_alloc` and `fido2-cred` resident registration.
-- [ ] 006.8 GetNextAssertion — implement `0x08` enumeration cursor for multiple resident matches; locked by a two-credential assertion scenario or documented single-match policy test when only one slot is filled.
+- [x] 006.8 GetNextAssertion — implement `0x08` enumeration cursor for multiple resident matches; locked by a two-credential assertion scenario or documented single-match policy test when only one slot is filled.
 - [ ] 006.9 authenticatorReset — 10 s boot window, presence, format, regenerate secrets; locked by `test_reset_window` and hardware reset check.
 - [ ] 006.10 Conformance demo — add `demos/conformance.md` listing Milestone 4 libfido2 commands; locked by file presence and successful dry-run notes in Acceptance.
