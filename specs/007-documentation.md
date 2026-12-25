@@ -80,7 +80,7 @@ Check a box only in the change that implements that task. One change implements 
 
 - [x] 007.1 Expand README.md — replace stub with full English product README per Behavior; locked by section headings review.
 - [x] 007.2 Expand README-PT.md — bilingual sync of the English README; locked by matching section set.
-- [ ] 007.3 Architecture and building docs (EN) — add `docs/architecture.md` and `docs/building.md`; locked by non-empty files and README links.
+- [x] 007.3 Architecture and building docs (EN) — add `docs/architecture.md` and `docs/building.md`; locked by non-empty files and README links.
 - [ ] 007.4 CTAP support and security docs (EN) — add `docs/ctap-support.md` and `docs/security-notes.md`; locked by non-empty files and README links.
 - [ ] 007.5 Architecture and building docs (PT) — add `docs/architecture-PT.md` and `docs/building-PT.md`; locked by bilingual pairing with the English pair.
 - [ ] 007.6 CTAP support and security docs (PT) — add `docs/ctap-support-PT.md` and `docs/security-notes-PT.md`; locked by bilingual pairing with the English pair.
