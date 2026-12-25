@@ -3,7 +3,7 @@
 
 #include <cstring>
 
-TEST_CASE("crypto p256 sign verify", "[crypto]")
+TEST_CASE("test_crypto_p256_sign_verify", "[crypto]")
 {
     crypto_init();
 

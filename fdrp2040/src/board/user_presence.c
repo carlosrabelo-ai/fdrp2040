@@ -98,13 +98,23 @@ void up_set_poll_function(up_poll_fn fn)
 bool up_wait_for_present(uint32_t timeout_ms)
 {
     uint32_t start = up_millis_since_boot();
+    uint32_t last_toggle = start;
+    int led_on = 0;
 
     for (;;) {
         if (up_button_is_pressed()) {
+            gpio_put(PICO_DEFAULT_LED_PIN, 0);
             return true;
         }
-        if (timeout_ms != 0u && (up_millis_since_boot() - start) >= timeout_ms) {
+        uint32_t now = up_millis_since_boot();
+        if (timeout_ms != 0u && (now - start) >= timeout_ms) {
+            gpio_put(PICO_DEFAULT_LED_PIN, 0);
             return false;
+        }
+        if ((now - last_toggle) >= 250u) {
+            led_on = !led_on;
+            gpio_put(PICO_DEFAULT_LED_PIN, led_on ? 1 : 0);
+            last_toggle = now;
         }
         if (s_poll != NULL) {
             s_poll();

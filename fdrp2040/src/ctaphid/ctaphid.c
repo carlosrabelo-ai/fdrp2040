@@ -6,6 +6,7 @@
 
 typedef struct {
     uint32_t cid;
+    uint32_t last_activity;
     int in_use;
     int assembling;
     uint8_t cmd;
@@ -19,6 +20,7 @@ static ctaphid_send_fn s_send;
 static ctaphid_millis_fn s_millis;
 static ctaphid_wink_fn s_wink;
 static uint32_t s_next_cid = 1u;
+static uint32_t s_activity_seq;
 static uint8_t s_rx_buf[CTAPHID_MAX_MESSAGE];
 static uint8_t s_cbor_resp[CTAPHID_MAX_MESSAGE];
 static int s_rx_owner = -1; /* channel index holding s_rx_buf, or -1 */
@@ -104,6 +106,15 @@ static void clear_assembly(int idx)
     }
 }
 
+static void touch_channel(int idx)
+{
+    if (idx < 0 || idx >= CTAPHID_MAX_CHANNELS) {
+        return;
+    }
+    s_activity_seq++;
+    s_channels[idx].last_activity = s_activity_seq;
+}
+
 static uint32_t allocate_cid(void)
 {
     for (int attempt = 0; attempt < 256; attempt++) {
@@ -118,15 +129,38 @@ static uint32_t allocate_cid(void)
             continue;
         }
 
+        int slot = -1;
         for (int i = 0; i < CTAPHID_MAX_CHANNELS; i++) {
             if (!s_channels[i].in_use) {
-                s_channels[i].cid = cid;
-                s_channels[i].in_use = 1;
-                clear_assembly(i);
-                return cid;
+                slot = i;
+                break;
             }
         }
-        return 0; /* table full */
+
+        if (slot < 0) {
+            /* Recycle the least-recently-used idle channel when the table is full. */
+            for (int i = 0; i < CTAPHID_MAX_CHANNELS; i++) {
+                if (!s_channels[i].in_use || s_channels[i].assembling || s_rx_owner == i) {
+                    continue;
+                }
+                if (s_ka_armed && s_channels[i].cid == s_ka_cid) {
+                    continue;
+                }
+                if (slot < 0 || s_channels[i].last_activity < s_channels[slot].last_activity) {
+                    slot = i;
+                }
+            }
+        }
+
+        if (slot < 0) {
+            return 0;
+        }
+
+        clear_assembly(slot);
+        s_channels[slot].cid = cid;
+        s_channels[slot].in_use = 1;
+        touch_channel(slot);
+        return cid;
     }
     return 0;
 }
@@ -174,6 +208,7 @@ static void handle_complete(int idx)
     uint32_t cid = ch->cid;
 
     clear_assembly(idx);
+    touch_channel(idx);
 
     if (cmd == CTAPHID_PING) {
         send_message(cid, CTAPHID_PING, s_rx_buf, bcnt);
@@ -230,6 +265,7 @@ static void begin_or_continue_init(const ctaphid_packet_view_t *view)
         send_error(view->cid, CTAPHID_ERR_INVALID_CHANNEL);
         return;
     }
+    touch_channel(idx);
 
     if (view->cmd == CTAPHID_INIT) {
         handle_init_cmd(view->cid, view->payload, view->bcnt);
@@ -269,6 +305,7 @@ static void handle_cont(const ctaphid_packet_view_t *view)
         send_error(view->cid, CTAPHID_ERR_INVALID_CHANNEL);
         return;
     }
+    touch_channel(idx);
 
     ctaphid_channel_t *ch = &s_channels[idx];
     if (!ch->assembling || s_rx_owner != idx) {
@@ -300,6 +337,7 @@ void ctaphid_init(void)
     s_millis = NULL;
     s_wink = NULL;
     s_next_cid = 1u;
+    s_activity_seq = 0;
     s_rx_owner = -1;
     memset(s_rx_buf, 0, sizeof(s_rx_buf));
     s_ka_armed = 0;

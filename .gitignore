@@ -25,6 +25,8 @@ obj/
 dist/
 pico-sdk/
 .pico-sdk/
+third_party/micro-ecc/
+third_party/qcbor/
 
 # Files
 *.a
@@ -43,6 +45,8 @@ CMakeCache.txt
 CMakeFiles/
 cmake_install.cmake
 Makefile.bak
+fdrp2040/lib/catch.hpp
+pico_sdk_import.cmake
 
 # ============================================================================
 # EDITORS

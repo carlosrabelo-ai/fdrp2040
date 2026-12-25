@@ -3,7 +3,7 @@
 
 #include <cstring>
 
-TEST_CASE("flash kv crc32", "[flash]")
+TEST_CASE("test_flash_kv_crc32", "[flash]")
 {
     REQUIRE(crc32(nullptr, 0) == 0u);
     REQUIRE(crc32(reinterpret_cast<const uint8_t *>(""), 0) == 0u);

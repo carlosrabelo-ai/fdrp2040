@@ -16,7 +16,7 @@ From [000-constitution.md](000-constitution.md):
 - No `malloc`/`free`/`new` in `src/`.
 - Crypto: MbedTLS only for SHA-256, HMAC-SHA256, AES-256-CBC; micro-ecc for `uECC_secp256r1`; entropy via `pico/rand.h` / ROSC.
 - Modules: `src/flash/flash_kv.*`, `src/board/user_presence.*`, `src/crypto/crypto_hal.*`.
-- Third-party trees: `third_party/micro-ecc/` vendored and linked; MbedTLS from Pico SDK.
+- Third-party trees: `third_party/micro-ecc/` is a local git-ignored checkout fetched by `make setup` and linked; MbedTLS comes from the local Pico SDK.
 
 ## Behavior
 
@@ -48,7 +48,7 @@ flash_kv_status_t flash_kv_format(void); /* erase managed region and write empty
   - `master_key` — 32 bytes
   - `aaguid` — 16 bytes
   - `sign_count` — 4 bytes (uint32 LE global assertion counter for `005`)
-  - `pin_hash` / `pin_salt` / `pin_retries` — ClientPIN state (`006`)
+  - `pin_hash` / `pin_retries` — ClientPIN state (`006`)
   - `rk_N` — resident credential slots (`006`)
 
 ### Boot self-test (hardware-observable without CDC)
@@ -140,7 +140,7 @@ Check a box only in the change that implements that task. One change implements 
 - [x] 004.2 Flash KV store — implement `flash_kv_init`/`get`/`set`/`delete`/`format` with CRC-protected records and XIP-safe program/erase; locked by `make build`.
 - [x] 004.3 Boot self-test — run flash+RNG self-test at boot with LED pass/fail patterns; locked by hardware observation per `demos/milestone2_check.md`.
 - [x] 004.4 User presence — implement BOOTSEL/GPIO debounce and `up_wink`; wire `CTAPHID_WINK` to `up_wink`; locked by hardware wink check.
-- [x] 004.5 Vendor micro-ecc — vendor `third_party/micro-ecc` and link `uECC_secp256r1` into the firmware target; locked by `make build`.
+- [x] 004.5 Fetch micro-ecc — fetch local `third_party/micro-ecc` checkout via `make setup` and link `uECC_secp256r1` into the firmware target; locked by `make build`.
 - [x] 004.6 SHA-256 and HMAC-SHA256 — implement wrappers on MbedTLS; locked by `test_crypto_sha256_vectors` and `test_crypto_hmac_sha256_vectors`.
 - [x] 004.7 AES-256-CBC — implement encrypt/decrypt wrappers; locked by `test_crypto_aes256_cbc_roundtrip`.
 - [x] 004.8 P-256 and CSPRNG — implement keygen, ECDSA, ECDH, and `crypto_random`; locked by `test_crypto_p256_sign_verify` and `make quality`.

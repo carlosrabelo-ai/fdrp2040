@@ -3,7 +3,7 @@
 
 #include <cstring>
 
-TEST_CASE("crypto aes256 cbc roundtrip", "[crypto]")
+TEST_CASE("test_crypto_aes256_cbc_roundtrip", "[crypto]")
 {
     uint8_t key[32];
     uint8_t iv[16];

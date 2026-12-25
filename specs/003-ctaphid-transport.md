@@ -16,7 +16,7 @@ From [000-constitution.md](000-constitution.md):
 - Keep-alive interval is **100 ms** during long operations or user-presence waits.
 - Static buffers only; max assembled message size 1200 bytes.
 - Modules: `src/ctaphid/ctaphid.c`, `src/ctaphid/ctaphid.h`; USB callbacks in descriptors/main route OUT reports into CTAPHID.
-- Layering: USB → CTAPHID → (later) CTAP2/U2F.
+- Layering: USB → CTAPHID → (later) CTAP2.
 - Early verification: Milestone 1 must not depend on `authenticatorGetInfo` (`005`).
 
 ## Behavior
@@ -46,7 +46,8 @@ Broadcast CID for allocation: `0xFFFFFFFF`.
 
 ### Channel state machine
 
-- Maintain a fixed table of concurrent channels (minimum **4** channels; compile-time `CTAPHID_MAX_CHANNELS`).
+- Maintain a fixed table of concurrent channels (minimum **4** channels; compile-time `CTAPHID_MAX_CHANNELS`, currently 8).
+- When the channel table is full on a broadcast `CTAPHID_INIT`, recycle the least-recently-used channel that is not assembling and is not the active keep-alive channel; if none is reclaimable, return `CTAPHID_ERR_CHANNEL_BUSY` (`0x06`).
 - On `CTAPHID_INIT` with broadcast CID and 8-byte nonce payload: allocate a free CID (non-zero, not `0xFFFFFFFF`), respond with nonce echo plus new CID and interface version fields per CTAPHID INIT response layout:
   - Echo 8-byte nonce
   - 4-byte allocated `CID`
@@ -77,7 +78,7 @@ Error response packet: INIT-style with command `0xBF` (`CTAPHID_ERROR` = `0x3F |
 | `CTAPHID_WINK` (`0x08`) | Trigger LED wink (stub toggle allowed until `004` refines `up_wink`); respond with empty success payload |
 | `CTAPHID_CANCEL` (`0x11`) | Cancel any in-progress CBOR/MSG operation on that CID. If nothing is in progress, respond with an empty success INIT packet for `CANCEL` (no error). |
 | `CTAPHID_CBOR` (`0x10`) | Until `005` implements dispatch, respond with a CTAP2 status-only payload whose single byte is `CTAP1_ERR_INVALID_COMMAND` (`0x01`) (no CBOR map). Must not hang or leave the channel busy. |
-| `CTAPHID_MSG` (`0x03`) | Until U2F is implemented, respond with ISO7816 status bytes `0x6D00` (INS not supported) as the MSG response payload. Must not hang. |
+| `CTAPHID_MSG` (`0x03`) | U2F/CTAP1 is not implemented; respond with ISO7816 status bytes `0x6D00` (INS not supported) as the MSG response payload. Must not hang. |
 | `CTAPHID_KEEPALIVE` (`0x3B`) | Device **sends** keep-alive INIT packets every 100 ms while keep-alive is armed; payload status byte `0x01` (processing) or `0x02` (user presence needed). Arm/disarm API is part of this spec so `004`/`005` can use it. |
 
 ### Public API (`ctaphid.h`)
@@ -108,6 +109,7 @@ void ctaphid_keepalive_disarm(void);
 - `test_ctaphid_cont_seq`
 - `test_ctaphid_ping_reassembly` (simulate multi-frame PING)
 - `test_ctaphid_init_allocates_cid` (nonce echo + non-broadcast CID)
+- `test_ctaphid_init_recycles_idle_cid` (full table recycles the least-recently-used idle CID)
 - `test_ctaphid_keepalive_interval` (arming schedules sends every 100 ms in a simulated clock)
 - `test_ctaphid_cancel_idle_ok` (CANCEL with no work returns empty success)
 
@@ -137,7 +139,7 @@ void ctaphid_keepalive_disarm(void);
 
 Check a box only in the change that implements that task. One change implements one task and stops. Set this spec to `done` in [INDEX.md](INDEX.md) only when every box is checked. Prefer one git commit per task.
 
-- [x] 003.1 CTAPHID headers and constants — add `src/ctaphid/ctaphid.h` with packet sizes, command codes, error codes, and public API declarations; locked by host compile of a header-consuming stub in `tests/host/`.
+- [x] 003.1 CTAPHID headers and constants — add `src/ctaphid/ctaphid.h` with packet sizes, command codes, error codes, and public API declarations; locked by host compile of a header-consuming stub in `fdrp2040/tests/`.
 - [x] 003.2 Packet parse/build helpers — implement INIT/CONT parse and response fragmentation helpers with static buffers; locked by `test_ctaphid_init_packet_layout` and `test_ctaphid_cont_seq`.
 - [x] 003.3 Channel table and INIT — implement CID allocation and `CTAPHID_INIT` response; locked by `test_ctaphid_init_allocates_cid`.
 - [x] 003.4 PING path — implement `CTAPHID_PING` echo with multi-frame reassembly/fragmentation; locked by `test_ctaphid_ping_reassembly`.

@@ -4,24 +4,26 @@ FIDO2/CTAP2 authenticator firmware for the Raspberry Pi RP2040.
 
 ## Highlights
 
-- FIDO2/CTAP2 and U2F/CTAP1 over USB HID on RP2040
-- Pico SDK CMake build with a Make orchestrator
+- FIDO2/CTAP2 over USB HID on RP2040 with CTAPHID framing (INIT, PING, WINK, CANCEL, keep-alive)
+- `authenticatorGetInfo`, non-resident `MakeCredential`, and `GetAssertion` over `CTAPHID_CBOR`
+- Deterministic non-resident credential derivation with packed self-attestation (ECDSA P-256)
+- ClientPIN protocol 1 key agreement and persisted `setPIN` state
 - Zero-heap firmware design with HID-only TinyUSB in production
-- Host Catch2 tests and Debian packaging for the flash helper
+- Pico SDK CMake build with a Make orchestrator, host Catch2 tests, and Debian packaging for the flash helper
 
 ## Prerequisites
 
-- Raspberry Pi Pico SDK (`PICO_SDK_PATH`)
+- Raspberry Pi Pico SDK (`PICO_SDK_PATH`), or let `make setup` fetch all local third-party dependencies (Pico SDK, QCBOR, micro-ecc, Catch2) into git-ignored paths
 - Arm embedded toolchain (`arm-none-eabi-gcc`)
 - CMake 3.13+
-- Optional: `libfido2` tools (`fido2-token`), `clang-format`, `cppcheck`, `dpkg-deb`
+- Optional: `libfido2` tools (`fido2-token`, `fido2-cred`, `fido2-assert`), `clang-format`, `cppcheck`, `dpkg-deb`
 
 ## Installation
 
 ```bash
-export PICO_SDK_PATH=/path/to/pico-sdk
-make build
-make install          # flash helper → ~/.local/bin/fdrp2040
+make setup            # download/fetch local dependencies (all git-ignored)
+make build            # or export PICO_SDK_PATH=/path/to/pico-sdk first
+make install          # flash helper → ~/.local/bin/fdrp2040; UF2 → ~/.local/share/fdrp2040
 # system-wide helper + UF2:
 make package && sudo dpkg -i dist/fdrp2040_*.deb
 ```
@@ -32,10 +34,13 @@ Flash the UF2 to the board in BOOTSEL mode (see `demos/usb_enum.md`).
 
 ```bash
 make build
-fdrp2040 /media/$USER/RPI-RP2    # copy UF2 to the BOOTSEL mount
+make flash UF2_MOUNT=/media/$USER/RPI-RP2   # or: fdrp2040 /media/$USER/RPI-RP2
 lsusb -d 1209:0001
-fido2-token -L                   # list device (GetInfo comes later)
+fido2-token -L
+fido2-token -I <dev>                         # GetInfo
 ```
+
+See `demos/milestone3_ctap2.md` for `fido2-cred` / `fido2-assert` flows and `demos/ctaphid_ping.sh` for raw CTAPHID INIT+PING checks.
 
 ## Configuration
 
@@ -43,6 +48,7 @@ CMake cache variables:
 
 - `FDRP2040_USB_VID` (default `0x1209`)
 - `FDRP2040_USB_PID` (default `0x0001`)
+- `FDRP2040_UP_GPIO` (default `-1` = BOOTSEL; a non-negative value selects a GPIO pin)
 - `PICO_BOARD` (default `pico`)
 
 ## Project Layout
@@ -50,23 +56,24 @@ CMake cache variables:
 ```
 Makefile                 # root orchestrator
 fdrp2040/                # component (firmware sources + host tests)
-.make/                   # build/test/package scripts
+.make/                   # build/test/install/package scripts
 CMakeLists.txt           # Pico SDK firmware target
 bin/                     # UF2/ELF, flash helper, host tests
 demos/                   # hardware check notes
 specs/                   # architectural specifications
+third_party/             # local external deps (git-ignored): QCBOR, micro-ecc, Pico SDK
 ```
 
 ## Development
 
 ```bash
-make setup             # download Catch2 header
+make setup             # fetch local dependencies (Catch2, QCBOR, micro-ecc, Pico SDK)
 make build             # Pico SDK UF2/ELF + flash helper
 make test              # host Catch2 tests
 make quality           # fmt, lint, test, firmware build
-make check             # host syntax pass
-make install           # install flash helper to ~/.local/bin
-make uninstall         # remove flash helper
+make check             # host syntax pass (portable sources)
+make install           # install flash helper + UF2 under ~/.local
+make uninstall         # remove installed flash helper + UF2
 make package           # build .deb into dist/
 make deb               # alias for package
 make clean             # remove build/dist/bin artifacts

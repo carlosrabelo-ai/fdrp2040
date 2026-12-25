@@ -19,7 +19,6 @@ TEST_CASE("cbor helpers encode and decode a CTAP2-style map", "[cbor]")
 
     cbor_encoder_open_array_in_map(&enc, 1);
     cbor_encoder_add_text(&enc, "FIDO_2_0");
-    cbor_encoder_add_text(&enc, "U2F_V2");
     cbor_encoder_close_array(&enc);
 
     cbor_encoder_add_bytes_to_map(&enc, 3, aaguid, sizeof(aaguid));
@@ -50,8 +49,6 @@ TEST_CASE("cbor helpers encode and decode a CTAP2-style map", "[cbor]")
     size_t text_len = 0;
     REQUIRE(cbor_decoder_get_text(&dec, &text, &text_len) == CBOR_HELPER_OK);
     REQUIRE(std::string(text, text_len) == "FIDO_2_0");
-    REQUIRE(cbor_decoder_get_text(&dec, &text, &text_len) == CBOR_HELPER_OK);
-    REQUIRE(std::string(text, text_len) == "U2F_V2");
     REQUIRE(cbor_decoder_exit_array(&dec) == CBOR_HELPER_OK);
 
     const uint8_t *bytes = nullptr;

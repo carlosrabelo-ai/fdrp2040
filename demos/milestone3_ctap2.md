@@ -30,7 +30,7 @@ fido2-token -I <dev>
 
 Expect at least:
 
-- versions including `FIDO_2_0` (and `U2F_V2`)
+- versions including `FIDO_2_0`
 - `maxMsgSize` **1200**
 - a 16-byte AAGUID
 

@@ -1,6 +1,6 @@
 # Spec index
 
-**fdrp2040** (C/C++ firmware on Raspberry Pi Pico SDK for RP2040 — FIDO2/CTAP2 and U2F/CTAP1 authenticator over USB HID) is defined by the specs in this directory. There is no checklist beside them.
+**fdrp2040** (C/C++ firmware on Raspberry Pi Pico SDK for RP2040 — FIDO2/CTAP2 authenticator over USB HID) is defined by the specs in this directory. There is no checklist beside them.
 
 Specs start as `draft`. Refine the text until it is stable. No source or test is added while a spec is `draft`.
 

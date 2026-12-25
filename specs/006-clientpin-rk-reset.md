@@ -11,7 +11,7 @@ A host can set and use ClientPIN protocol 1, create resident Passkeys (`rk: true
 
 From [000-constitution.md](000-constitution.md):
 
-- ClientPIN protocol 1: ECDH P-256 + HKDF-SHA-256 + AES-256-CBC.
+- ClientPIN protocol 1: ECDH P-256 + `SHA-256(Z)` + AES-256-CBC.
 - Subcommands: `getKeyAgreement`, `setPIN`, `changePIN`, `getPINToken`.
 - `pinRetries` persisted; lock after **8** consecutive failures.
 - `authenticatorReset` requires physical presence within **10 seconds** after boot; regenerates master key and AAGUID; securely erases the flash KV region.
@@ -33,14 +33,14 @@ Protocol version: **1** only (`pinUvAuthProtocol` = 1).
 #### Shared secret
 
 1. ECDH with platform ephemeral public key → shared point.
-2. HKDF-SHA-256 (extract/expand) per CTAP2 ClientPIN protocol 1 to obtain PIN protocol keys.
+2. `sharedSecret = SHA-256(Z)`, where `Z` is the ECDH shared point x-coordinate; use `sharedSecret` directly as the 32-byte AES-256-CBC key and HMAC-SHA-256 key per CTAP2 pinUvAuthProtocol 1.
 3. AES-256-CBC with CTAP2 protocol 1 IV/padding rules for `pinAesKey` operations.
 
 #### `setPIN`
 
 - Fails if PIN already set with `CTAP2_ERR_NOT_ALLOWED` (`0x30`).
 - New PIN length: 4..63 UTF-8 bytes.
-- Store salted hash in flash (`pin_salt`, `pin_hash`); set `pin_retries` to 8; GetInfo `clientPin` option becomes true.
+- Store `pin_hash = LEFT(SHA-256(PIN), 16)` in flash and set `pin_retries` to 8; GetInfo `clientPin` option becomes true.
 
 #### `changePIN`
 
@@ -112,8 +112,8 @@ Protocol version: **1** only (`pinUvAuthProtocol` = 1).
 Check a box only in the change that implements that task. One change implements one task and stops. Set this spec to `done` in [INDEX.md](INDEX.md) only when every box is checked. Prefer one git commit per task.
 
 - [x] 006.1 ClientPIN key agreement — implement `getKeyAgreement` and COSE_Key response; locked by host/firmware self-test of public key length/format.
-- [x] 006.2 ClientPIN shared secret — implement ECDH + HKDF-SHA-256 protocol 1 key derivation; locked by host test of derived key lengths.
-- [x] 006.3 setPIN — persist salted PIN hash and initialize retries to 8; locked by hardware set-PIN and GetInfo `clientPin` true.
+- [x] 006.2 ClientPIN shared secret — implement ECDH + `SHA-256(Z)` protocol 1 key derivation; locked by host test of derived key lengths.
+- [x] 006.3 setPIN — persist PIN hash (`LEFT(SHA-256(PIN), 16)`) and initialize retries to 8; locked by hardware set-PIN and GetInfo `clientPin` true.
 - [ ] 006.4 changePIN and retries — implement changePIN and `test_clientpin_retry_clamp` (block at 0); locked by that test and a bad-PIN hardware check.
 - [ ] 006.5 getPINToken — issue encrypted pinUvAuthToken; locked by hardware getPINToken success path.
 - [ ] 006.6 pinUvAuthParam enforcement — require/verify PIN token on MakeCredential/GetAssertion when PIN is set; locked by hardware gated make/assert.

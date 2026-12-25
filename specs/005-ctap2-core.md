@@ -12,12 +12,12 @@ A host using libfido2 can run `fido2-token -I` after GetInfo lands, then registe
 From [000-constitution.md](000-constitution.md):
 
 - QCBOR with static/stack buffers only; `maxMsgSize` = 1200.
-- Versions advertised: `FIDO_2_0`, `U2F_V2`.
+- Versions advertised: `FIDO_2_0`.
 - Options include `rk`, `up`, `clientPin` (PIN unimplemented until `006`; option map reflects state).
 - `pinUvAuthProtocols` = `[1]`.
 - Non-resident credentials derive private keys via HMAC-SHA256 from the flash master key (no flash write per registration).
 - Self-attestation format: `packed`.
-- Modules: `src/ctap2/*`, `src/cred/credential.*`, `src/u2f/*` (minimal U2F if exposed), `third_party/qcbor/`.
+- Modules: `src/ctap2/*`, `src/cred/credential.*`, `third_party/qcbor/`.
 - User presence required for MakeCredential and GetAssertion when `up` is requested/required.
 - Early verification: `fido2-token -I` becomes the hardware checkpoint as soon as GetInfo and provisioning tasks complete — before MakeCredential.
 
@@ -25,7 +25,7 @@ From [000-constitution.md](000-constitution.md):
 
 ### QCBOR integration
 
-- Vendor QCBOR under `third_party/qcbor/` and compile into the firmware target with allocator-free configuration (no `malloc` hooks).
+- Fetch QCBOR into the local git-ignored `third_party/qcbor/` checkout via `make setup` and compile into the firmware target with allocator-free configuration (no `malloc` hooks).
 - `cbor_helpers` provides encode/decode of CTAP2 maps using caller-provided fixed buffers (`uint8_t buf[CTAPHID_MAX_MESSAGE]`).
 
 ### Boot provisioning
@@ -43,7 +43,7 @@ Response CBOR map (canonical encoding) includes at least:
 
 | Key | Value |
 | --- | --- |
-| `versions` (0x01) | array of text strings: `FIDO_2_0`, `U2F_V2` |
+| `versions` (0x01) | array of text strings: `FIDO_2_0` |
 | `aaguid` (0x03) | 16-byte bstr from flash |
 | `options` (0x04) | map: `rk` (false until `006` enables resident keys; then true as capability), `up` (true), `clientPin` (false until a PIN is set in `006`) |
 | `maxMsgSize` (0x05) | unsigned 1200 |
@@ -117,9 +117,9 @@ Every CBOR response begins with a 1-byte CTAP2 status then optional CBOR. Succes
 | `CTAP2_ERR_NO_CREDENTIALS` | `0x2E` |
 | `CTAP2_ERR_USER_ACTION_TIMEOUT` | `0x2F` |
 
-### U2F (`CTAPHID_MSG`)
+### U2F (`CTAPHID_MSG`) — not supported
 
-Remain with ISO7816 `0x6D00` from `003` unless a thin U2F path is added. Milestone 3 Acceptance focuses on CTAP2 libfido2 flows.
+U2F/CTAP1 is not implemented; `CTAPHID_MSG` always returns ISO7816 `0x6D00`, and `U2F_V2` is not advertised in GetInfo. Milestone 3 Acceptance focuses on CTAP2 libfido2 flows.
 
 ### Dispatch
 
@@ -152,7 +152,7 @@ switches on `req[0]` and fills `resp`. CTAPHID CBOR calls this after reassembly.
 
 Check a box only in the change that implements that task. One change implements one task and stops. Set this spec to `done` in [INDEX.md](INDEX.md) only when every box is checked. Prefer one git commit per task.
 
-- [x] 005.1 Vendor QCBOR — add `third_party/qcbor` to the firmware build with static-buffer usage; locked by `make build`.
+- [x] 005.1 Fetch QCBOR — fetch local `third_party/qcbor` checkout via `make setup` and add it to the firmware build with static-buffer usage; locked by `make build`.
 - [x] 005.2 CBOR helpers — add encode/decode helpers with fixed buffers; locked by a host helper unit test compiled into `make test`.
 - [x] 005.3 Master key and AAGUID provisioning — on first boot generate and persist `master_key`, `aaguid`, and `sign_count`; locked by `test_provision_persists_aaguid` (fake flash) and `make build`.
 - [x] 005.4 GetInfo — implement CTAP2 dispatch for `0x04` and wire CTAPHID CBOR; locked by `test_cbor_getinfo_roundtrip` and hardware `fido2-token -I` (mid-spec checkpoint).

@@ -9,10 +9,9 @@
 
 #include <string.h>
 
-/* COSE alg for ECDH-ES + HKDF-256 (CTAP2 ClientPIN protocol 1 keyAgreement). */
+/* COSE alg for ECDH-ES + HKDF-256 (ClientPIN protocol 1 keyAgreement COSE_Key). */
 #define COSE_ALG_ECDH_ES_HKDF_256 (-25)
 
-#define KEY_PIN_SALT    "pin_salt"
 #define KEY_PIN_HASH    "pin_hash"
 #define KEY_PIN_RETRIES "pin_retries"
 
@@ -75,20 +74,13 @@ static int verify_pin_uv_auth(const uint8_t hmac_key[32], const uint8_t *msg, si
 
 static int store_pin(const uint8_t *pin, size_t pin_len)
 {
-    uint8_t salt[CLIENTPIN_PIN_SALT_LEN];
     uint8_t digest[32];
     uint8_t retries = CLIENTPIN_PIN_RETRIES_MAX;
 
-    if (crypto_random(salt, sizeof(salt)) != 0) {
-        return CLIENTPIN_ERR;
-    }
     if (crypto_sha256(pin, pin_len, digest) != 0) {
         return CLIENTPIN_ERR;
     }
-    /* CTAP CurrentStoredPIN = LEFT(SHA-256(PIN), 16); salt persisted alongside. */
-    if (flash_kv_set(KEY_PIN_SALT, salt, sizeof(salt)) != FLASH_KV_OK) {
-        return CLIENTPIN_ERR;
-    }
+    /* CTAP CurrentStoredPIN = LEFT(SHA-256(PIN), 16). */
     if (flash_kv_set(KEY_PIN_HASH, digest, CLIENTPIN_PIN_HASH_LEN) != FLASH_KV_OK) {
         return CLIENTPIN_ERR;
     }

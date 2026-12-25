@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "$0")/../fdrp2040" && pwd)"
-REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+ROOT_DIR="$(cd "$SCRIPT_DIR/../fdrp2040" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 SRC_DIR="$ROOT_DIR/src"
 TEST_DIR="$ROOT_DIR/tests"
 LIB_DIR="$ROOT_DIR/lib"
@@ -16,7 +17,7 @@ CFLAGS="-std=c11 -Wall -Wextra -Wpedantic -I$SRC_DIR"
 
 if [[ ! -f "$LIB_DIR/catch.hpp" ]]; then
 	echo "Catch2 missing; running setup..." >&2
-	"$(dirname "$0")/setup.sh"
+	"$SCRIPT_DIR/setup.sh"
 fi
 
 mapfile -t TEST_SRCS < <(find "$TEST_DIR" -maxdepth 1 -name '*.cpp' -print | LC_ALL=C sort)
@@ -38,14 +39,16 @@ mapfile -t HOST_C_SRCS < <(
 	} | LC_ALL=C sort
 )
 
-PICO_SDK_PATH="${PICO_SDK_PATH:-}"
-if [[ -z "$PICO_SDK_PATH" || ! -d "$PICO_SDK_PATH/lib/mbedtls" ]]; then
-	echo "error: PICO_SDK_PATH must point to a Pico SDK with lib/mbedtls" >&2
-	exit 1
-fi
+source "$SCRIPT_DIR/pico_sdk.sh"
+resolve_pico_sdk_path "$REPO_ROOT"
 MBEDTLS_DIR="$PICO_SDK_PATH/lib/mbedtls"
 MICRO_ECC_DIR="$REPO_ROOT/third_party/micro-ecc"
 QCBOR_DIR="$REPO_ROOT/third_party/qcbor"
+if [[ ! -f "$QCBOR_DIR/src/qcbor_decode.c" || ! -f "$MICRO_ECC_DIR/uECC.c" ]]; then
+	echo "error: local third-party dependencies are missing" >&2
+	echo "hint:  run make setup" >&2
+	exit 1
+fi
 MBEDTLS_CFLAGS=(
 	"-I$MBEDTLS_DIR/include"
 	"-DMBEDTLS_CONFIG_FILE=\"crypto/mbedtls_config_host.h\""

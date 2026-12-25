@@ -41,7 +41,7 @@ uint32_t allocate_channel(void)
 
 } // namespace
 
-TEST_CASE("ctaphid keepalive interval", "[ctaphid]")
+TEST_CASE("test_ctaphid_keepalive_interval", "[ctaphid]")
 {
     g_sent.clear();
     g_now_ms = 1000;

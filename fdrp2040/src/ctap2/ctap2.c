@@ -43,7 +43,6 @@ static int handle_get_info(uint8_t *resp, size_t *resp_len)
 
     cbor_encoder_open_array_in_map(&enc, 0x01);
     cbor_encoder_add_text(&enc, "FIDO_2_0");
-    cbor_encoder_add_text(&enc, "U2F_V2");
     cbor_encoder_close_array(&enc);
 
     cbor_encoder_add_bytes_to_map(&enc, 0x03, aaguid, sizeof(aaguid));

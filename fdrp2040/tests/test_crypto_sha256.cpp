@@ -23,7 +23,7 @@ bool hex_eq(const uint8_t *got, const char *hex)
 
 } // namespace
 
-TEST_CASE("crypto sha256 vectors", "[crypto]")
+TEST_CASE("test_crypto_sha256_vectors", "[crypto]")
 {
     uint8_t out[32];
 

@@ -36,7 +36,7 @@ uint32_t allocate_channel(void)
 
 } // namespace
 
-TEST_CASE("ctaphid cancel idle ok", "[ctaphid]")
+TEST_CASE("test_ctaphid_cancel_idle_ok", "[ctaphid]")
 {
     g_send_count = 0;
     std::memset(g_last_report, 0, sizeof(g_last_report));

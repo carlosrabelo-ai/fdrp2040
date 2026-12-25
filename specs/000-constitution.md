@@ -13,7 +13,7 @@ Code, comments, commit messages, documentation, and technical files are English.
 
 ## Workspace
 
-The repository is a single-component Pico SDK firmware project with a **skeleton-cpp-style** layout: root orchestrator `Makefile` + `.make/` scripts, and all firmware sources under the `fdrp2040/` component directory. Firmware build remains Pico SDK CMake (thin Make facade). Host Catch2 tests live under `fdrp2040/tests/`. Third-party libraries vendored for static linking live under `third_party/` (added by later specs).
+The repository is a single-component Pico SDK firmware project with a **skeleton-cpp-style** layout: root orchestrator `Makefile` + `.make/` scripts, and all firmware sources under the `fdrp2040/` component directory. Firmware build remains Pico SDK CMake (thin Make facade). Host Catch2 tests live under `fdrp2040/tests/`. Third-party dependencies are project-local, git-ignored checkouts under `third_party/` populated by `make setup`; no third-party source is committed.
 
 | Directory / File | Role |
 | --- | --- |
@@ -28,15 +28,15 @@ The repository is a single-component Pico SDK firmware project with a **skeleton
 | `fdrp2040/src/ctaphid/ctaphid.c` / `ctaphid.h` | CTAPHID framing, channel state machine, keep-alive |
 | `fdrp2040/src/ctap2/ctap2.c` / `ctap2.h` | CTAP2 command dispatch and authenticator methods |
 | `fdrp2040/src/ctap2/cbor_helpers.c` / `cbor_helpers.h` | QCBOR encode/decode helpers with fixed buffers |
-| `fdrp2040/src/u2f/u2f.c` / `u2f.h` | CTAP1/U2F message handling over `CTAPHID_MSG` |
 | `fdrp2040/src/flash/flash_kv.c` / `flash_kv.h` | Persistent key-value store in the last 64 KiB of SPI flash |
 | `fdrp2040/src/board/user_presence.c` / `user_presence.h` | BOOTSEL / GPIO presence with debounce and LED feedback |
 | `fdrp2040/src/crypto/crypto_hal.c` / `crypto_hal.h` | SHA-256, HMAC-SHA256, AES-256-CBC, ECDSA/ECDH P-256, CSPRNG |
 | `fdrp2040/src/cred/credential.c` / `credential.h` | Non-resident derivation and resident-key slot management |
 | `fdrp2040/tests/` | Host Catch2 tests (`bin/fdrp2040-tests`) |
-| `fdrp2040/lib/` | Vendored host test deps (e.g. Catch2 `catch.hpp`) |
-| `third_party/qcbor/` | Vendored QCBOR (static buffers; no heap) |
-| `third_party/micro-ecc/` | Vendored micro-ecc (`uECC_secp256r1`, ARMv6-M) |
+| `fdrp2040/lib/` | Local host test dependency cache (Catch2 `catch.hpp` downloaded by `make setup`; git-ignored) |
+| `third_party/qcbor/` | Local QCBOR 1.7.1 checkout fetched by `make setup` (git-ignored; static buffers; no heap) |
+| `third_party/micro-ecc/` | Local micro-ecc checkout fetched by `make setup` (git-ignored; `uECC_secp256r1`, ARMv6-M) |
+| `third_party/pico-sdk/` | Local Pico SDK 2.1.1 checkout fetched by `make setup` (git-ignored; MbedTLS/TinyUSB submodules) |
 | `demos/` | Optional host scripts exercising `fido2-token` / `fido2-assert` / `fido2-cred` against hardware |
 | `build/` | CMake out-of-tree build directory (git-ignored) |
 | `bin/` | UF2/ELF copies, flash helper, and host test binary (git-ignored; `bin/.gitkeep` tracked) |
@@ -46,7 +46,7 @@ The repository is a single-component Pico SDK firmware project with a **skeleton
 | `README.md` | English overview (stub required from first commit; full depth in `007`) |
 | `README-PT.md` | Brazilian Portuguese overview (stub with README; full depth in `007`) |
 | `docs/` | Public guides (created/filled by `007`, not by foundation) |
-| `.gitignore` | Ignores `build/`, `bin/*`, `dist/`, Pico SDK fetch artifacts, editor/OS noise |
+| `.gitignore` | Ignores `build/`, `bin/*`, `dist/`, `third_party/` local checkouts, `pico_sdk_import.cmake`, Catch2 header, editor/OS noise |
 
 ## Target environment & C/C++ standards
 
@@ -55,16 +55,16 @@ The repository is a single-component Pico SDK firmware project with a **skeleton
 - **External dependencies (allowed)**:
   - Pico SDK (includes TinyUSB device stack and MbedTLS integration).
   - TinyUSB in **device mode**, **HID class only** in production builds — CDC and MSC must not be enabled in the production `tusb_config.h`.
-  - QCBOR (vendored under `third_party/qcbor/`) for deterministic/canonical CBOR (RFC 8949) as required by CTAP2.
-  - micro-ecc (vendored under `third_party/micro-ecc/`) configured for `uECC_secp256r1` optimized for ARMv6-M / Cortex-M0+.
+  - QCBOR (local git-ignored checkout under `third_party/qcbor/`, fetched by `make setup`) for deterministic/canonical CBOR (RFC 8949) as required by CTAP2.
+  - micro-ecc (local git-ignored checkout under `third_party/micro-ecc/`, fetched by `make setup`) configured for `uECC_secp256r1` optimized for ARMv6-M / Cortex-M0+.
   - MbedTLS (from Pico SDK) **exclusively** for SHA-256, HMAC-SHA256, and AES-256-CBC. Do not use MbedTLS heap APIs or TLS protocol features.
 - **Formatting & quality**:
   - Firmware and host tests must build with warnings treated as errors where the harness enables `-Werror` (or equivalent).
-  - `make quality` runs format check (if configured), host tests, and a release firmware build.
+  - `make quality` runs formatting pass (if configured), lint, host tests, and a release firmware build.
   - No dynamic allocation in firmware paths: `malloc`, `calloc`, `realloc`, `free`, and C++ `new`/`delete` are forbidden in `src/` production code.
 - **Architecture & entry point**:
   - `src/main.c` initializes subsystems and runs the TinyUSB + CTAPHID service loop; it does not embed CBOR or crypto algorithms inline.
-  - Protocol layers call downward only: USB → CTAPHID → CTAP2/U2F → crypto/flash/board.
+  - Protocol layers call downward only: USB → CTAPHID → CTAP2 → crypto/flash/board.
   - Flash program/erase routines that touch XIP-backed flash must be marked `__not_in_flash_func`, disable interrupts (`save_and_disable_interrupts` / restore), and never execute from XIP while programming the same flash.
 
 ## Memory model & flash layout
@@ -75,7 +75,7 @@ The repository is a single-component Pico SDK firmware project with a **skeleton
 4. **Maximum CTAP message size**: `maxMsgSize` advertised and enforced as **1200** bytes (static receive/transmit assembly buffers ≥ 1200 bytes).
 5. **Flash persistence region**: the last **64 KiB** of the SPI flash image:
    - Base offset: `PICO_FLASH_SIZE_BYTES - 0x10000`.
-   - All durable authenticator state (master key, AAGUID, PIN hash/salt/retries, resident credential slots, monotonic counters metadata) lives in this region via `flash_kv`.
+   - All durable authenticator state (master key, AAGUID, PIN hash/retries, resident credential slots, monotonic counters metadata) lives in this region via `flash_kv`.
 6. **Wear policy**: non-resident credentials are derived deterministically with HMAC-SHA256 from a flash-stored master key so routine registrations do not rewrite flash; resident keys use a fixed slot table with basic wear-leveling in `flash_kv`.
 7. **Entropy**: CSPRNG seeding draws from hardware entropy (`pico/rand.h` / ROSC) through `crypto_hal`.
 
@@ -95,7 +95,7 @@ The repository is a single-component Pico SDK firmware project with a **skeleton
 | Command | Code | Spec owner | Notes |
 | --- | --- | --- | --- |
 | `CTAPHID_PING` | `0x01` | `003` | Echo payload |
-| `CTAPHID_MSG` | `0x03` | `005` / U2F path | CTAP1/U2F APDU framing |
+| `CTAPHID_MSG` | `0x03` | `005` | U2F/CTAP1 is not implemented; returns ISO7816 `0x6D00` |
 | `CTAPHID_INIT` | `0x06` | `003` | Allocate/return channel ID |
 | `CTAPHID_WINK` | `0x08` | `003` | Visual feedback via LED |
 | `CTAPHID_CBOR` | `0x10` | `005`, `006` | CTAP2 CBOR commands |
@@ -110,8 +110,8 @@ Channel IDs (`CID`) support concurrent INIT/CONT reassembly per the CTAPHID stat
 | --- | --- | --- | --- |
 | `authenticatorMakeCredential` | `0x01` | `005` (non-resident), `006` (resident) | Packed self-attestation; UP; options |
 | `authenticatorGetAssertion` | `0x02` | `005`, `006` | `rpIdHash`, allowList, `signCount`, UP |
-| `authenticatorGetInfo` | `0x04` | `005` | Versions `FIDO_2_0`, `U2F_V2`; AAGUID; options `rk`, `up`, `clientPin`; `maxMsgSize` 1200; `pinUvAuthProtocols` `[1]` |
-| `authenticatorClientPIN` | `0x06` | `006` | Protocol 1: ECDH P-256 + HKDF-SHA-256 + AES-256-CBC; `getKeyAgreement`, `setPIN`, `changePIN`, `getPINToken`; `pinRetries` with lock after **8** failures |
+| `authenticatorGetInfo` | `0x04` | `005` | Versions `FIDO_2_0`; AAGUID; options `rk`, `up`, `clientPin`; `maxMsgSize` 1200; `pinUvAuthProtocols` `[1]` |
+| `authenticatorClientPIN` | `0x06` | `006` | Protocol 1: ECDH P-256 + `SHA-256(Z)` + AES-256-CBC; `getKeyAgreement`, `setPIN`, `changePIN`, `getPINToken`; `pinRetries` with lock after **8** failures |
 | `authenticatorReset` | `0x07` | `006` | Secure wipe of flash KV region; regenerate master key and AAGUID; requires physical presence within **10 seconds** after boot |
 | `authenticatorGetNextAssertion` | `0x08` | `006` | Continue resident-credential enumeration after GetAssertion returns `numberOfCredentials` > 1 |
 
@@ -120,7 +120,7 @@ Channel IDs (`CID`) support concurrent INIT/CONT reassembly per the CTAPHID stat
 | Algorithm | Library | Use |
 | --- | --- | --- |
 | SHA-256 | MbedTLS | Digests, CTAP hashing |
-| HMAC-SHA256 | MbedTLS | Non-resident key derivation, HKDF extract/expand steps as specified |
+| HMAC-SHA256 | MbedTLS | Non-resident key derivation, ClientPIN protocol 1 `pinUvAuthParam` |
 | AES-256-CBC | MbedTLS | ClientPIN protocol 1 encryption |
 | ECDSA P-256 | micro-ecc `uECC_secp256r1` | Credential signing, attestation |
 | ECDH P-256 | micro-ecc `uECC_secp256r1` | ClientPIN key agreement |
@@ -138,7 +138,7 @@ Behavior is whatever the spec text says. A spec does not point to an external re
 
 ## Tests & validation
 
-1. **Host unit tests** (`tests/host/`, run by `make test`): framing, CBOR helpers, credential derivation math, and other logic that does not require RP2040 silicon.
+1. **Host unit tests** (`fdrp2040/tests/`, run by `make test`): framing, CBOR helpers, credential derivation math, and other logic that does not require RP2040 silicon.
 2. **Firmware build gate**: `make build` produces `fdrp2040.uf2` and `fdrp2040.elf` without warnings-as-errors failures.
 3. **Hardware / conformance demos** (`demos/` and manual steps in Acceptance): flash + enumerate as early as `001`; CTAPHID INIT/PING in `003`; wink/self-test in `004`; `fido2-token -I` only after GetInfo in `005`; `fido2-cred` / `fido2-assert` and PIN/reset in `005`/`006`. CI without hardware still requires host tests + firmware build under `make quality`.
 4. **Early verification ladder**: each numbered feature spec must keep a human-runnable checkpoint that works with only the capabilities implemented so far (see [INDEX.md](INDEX.md)). Do not require a later CTAP2 command to validate an earlier transport milestone (for example, do not require `fido2-token -I` to pass Milestone 1).

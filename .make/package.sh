@@ -9,8 +9,27 @@ UF2="$ROOT_DIR/bin/${BINARY_NAME}.uf2"
 DIST_DIR="$ROOT_DIR/dist"
 STAGE="$DIST_DIR/deb-root"
 
-VERSION="${VERSION:-$(git -C "$ROOT_DIR" describe --tags --always --dirty 2>/dev/null || echo 0.0.0)}"
-VERSION="${VERSION#v}"
+git_version() {
+	git -C "$ROOT_DIR" describe --tags --always --dirty 2>/dev/null || echo 0.0.0
+}
+
+if [ -n "${VERSION:-}" ]; then
+	VERSION="${VERSION#v}"
+	if [[ ! "$VERSION" =~ ^[0-9] ]]; then
+		echo "error: VERSION must start with a digit (Debian policy): $VERSION" >&2
+		exit 1
+	fi
+else
+	RAW="$(git_version)"
+	RAW="${RAW#v}"
+	if [[ "$RAW" =~ ^[0-9] ]]; then
+		VERSION="$RAW"
+	else
+		RAW="${RAW:-g0}"
+		VERSION="0.0.0+${RAW//-/.}"
+	fi
+fi
+
 ARCH="$(dpkg --print-architecture 2>/dev/null || echo amd64)"
 MAINTAINER="${MAINTAINER:-$(git -C "$ROOT_DIR" config user.email 2>/dev/null || echo unknown@localhost)}"
 MAINTAINER_NAME="${MAINTAINER_NAME:-$(git -C "$ROOT_DIR" config user.name 2>/dev/null || echo Unknown)}"
@@ -34,6 +53,7 @@ if ! command -v dpkg-deb >/dev/null 2>&1; then
 fi
 
 rm -rf "$STAGE"
+trap 'rm -rf "$STAGE"' EXIT
 install -D -m 755 "$SRC" "$STAGE/usr/bin/$BINARY_NAME"
 install -D -m 644 "$UF2" "$STAGE/usr/share/$PACKAGE_NAME/${BINARY_NAME}.uf2"
 mkdir -p "$STAGE/DEBIAN"

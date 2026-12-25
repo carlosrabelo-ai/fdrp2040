@@ -11,14 +11,17 @@ user_home() {
 	echo "${HOME}"
 }
 
-USER_LOCAL="$(user_home)/.local/bin/${BINARY_NAME}"
-
-targets=()
+UH="$(user_home)"
 if [ -n "${PREFIX:-}" ]; then
-	targets+=("${PREFIX%/}/bin/${BINARY_NAME}")
+	INSTALL_PREFIX="${PREFIX%/}"
 else
-	targets+=("$USER_LOCAL")
+	INSTALL_PREFIX="$UH/.local"
 fi
+
+targets=(
+	"$INSTALL_PREFIX/bin/$BINARY_NAME"
+	"$INSTALL_PREFIX/share/$BINARY_NAME/${BINARY_NAME}.uf2"
+)
 
 removed=0
 for target in "${targets[@]}"; do

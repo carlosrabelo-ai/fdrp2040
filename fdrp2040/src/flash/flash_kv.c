@@ -130,6 +130,16 @@ static uint32_t rec_payload_crc(const flash_kv_rec_hdr_t *hdr, const uint8_t *ke
     return crc32(buf, n);
 }
 
+static int erased_prefix(const uint8_t *p)
+{
+    return p[0] == 0xff && p[1] == 0xff && p[2] == 0xff && p[3] == 0xff;
+}
+
+static uint32_t next_page_off(uint32_t off)
+{
+    return (off + FLASH_PAGE_SIZE - 1u) & ~((uint32_t)FLASH_PAGE_SIZE - 1u);
+}
+
 static int super_valid(void)
 {
     const flash_kv_super_t *sb = (const flash_kv_super_t *)flash_ptr(FLASH_KV_BASE_OFF);
@@ -176,9 +186,15 @@ static flash_kv_status_t walk_records(rec_fn fn, void *ctx, uint32_t *end_off_ou
 
     while (off + sizeof(flash_kv_rec_hdr_t) + 4u <= end) {
         const uint8_t *p = flash_ptr(off);
-        /* Erased flash starts a free region. */
-        if (p[0] == 0xff && p[1] == 0xff && p[2] == 0xff && p[3] == 0xff) {
-            break;
+        /* Erased tail of a partially used page: continue on the next page.
+         * An erased page-aligned start means the end of the record log. */
+        if (erased_prefix(p)) {
+            uint32_t next = next_page_off(off);
+            if (next == off) {
+                break;
+            }
+            off = next;
+            continue;
         }
 
         flash_kv_rec_hdr_t hdr;
@@ -352,8 +368,13 @@ static flash_kv_status_t compact(void)
 
     while (off + sizeof(flash_kv_rec_hdr_t) + 4u <= end) {
         const uint8_t *p = flash_ptr(off);
-        if (p[0] == 0xff && p[1] == 0xff && p[2] == 0xff && p[3] == 0xff) {
-            break;
+        if (erased_prefix(p)) {
+            uint32_t next = next_page_off(off);
+            if (next == off) {
+                break;
+            }
+            off = next;
+            continue;
         }
         flash_kv_rec_hdr_t hdr;
         memcpy(&hdr, p, sizeof(hdr));

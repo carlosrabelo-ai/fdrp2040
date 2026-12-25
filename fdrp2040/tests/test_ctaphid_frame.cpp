@@ -3,7 +3,7 @@
 
 #include <cstring>
 
-TEST_CASE("ctaphid init packet layout", "[ctaphid]")
+TEST_CASE("test_ctaphid_init_packet_layout", "[ctaphid]")
 {
     uint8_t pkt[CTAPHID_PACKET_SIZE];
     uint8_t payload[8] = {1, 2, 3, 4, 5, 6, 7, 8};
@@ -29,7 +29,7 @@ TEST_CASE("ctaphid init packet layout", "[ctaphid]")
     REQUIRE(std::memcmp(view.payload, payload, 8) == 0);
 }
 
-TEST_CASE("ctaphid cont seq", "[ctaphid]")
+TEST_CASE("test_ctaphid_cont_seq", "[ctaphid]")
 {
     uint8_t frames[3][CTAPHID_PACKET_SIZE];
     uint8_t msg[CTAPHID_INIT_PAYLOAD + CTAPHID_CONT_PAYLOAD + 10];

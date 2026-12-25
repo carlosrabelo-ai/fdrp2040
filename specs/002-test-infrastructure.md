@@ -32,7 +32,7 @@ From [000-constitution.md](000-constitution.md):
 ### Host test layout
 
 - `fdrp2040/tests/` holds Catch2 cases compiled by `.make/test.sh` into `bin/fdrp2040-tests`.
-- Initial suite includes a smoke test (`test_harness_smoke`) so `make test` is green before feature specs add cases.
+- Initial suite includes a smoke test (`harness smoke` in `test_harness_smoke.cpp`) so `make test` is green before feature specs add cases.
 - Later specs add test translation units under `fdrp2040/tests/` (e.g. `test_ctaphid_frame.cpp`) linked into the same runner.
 - Shared pure-logic sources needed by host tests may be compiled for the host from `fdrp2040/src/` modules that have no Pico SDK dependency, or from host stubs. Firmware-only files must not be force-included on host without stubs.
 

@@ -22,7 +22,7 @@ flash: ## Copy UF2 to UF2_MOUNT or print usage
 test: ## Build and run host tests
 	@$(MAKE) -C fdrp2040 test
 
-check: ## Syntax-check sources
+check: ## Syntax-check host-portable sources
 	@$(MAKE) -C fdrp2040 check
 
 lint: ## Run cppcheck when available
@@ -34,10 +34,10 @@ fmt: ## Format sources with clang-format when available
 quality: ## Format, lint, test, and firmware build
 	@$(MAKE) -C fdrp2040 quality
 
-install: ## Install flash helper to ~/.local/bin (requires prior make build)
+install: ## Install flash helper + UF2 to ~/.local (requires prior make build)
 	@$(MAKE) -C fdrp2040 install
 
-uninstall: ## Remove flash helper from ~/.local/bin
+uninstall: ## Remove flash helper + UF2 from ~/.local
 	@$(MAKE) -C fdrp2040 uninstall
 
 package: ## Build a .deb into dist/ (requires prior make build)

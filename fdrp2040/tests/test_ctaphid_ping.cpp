@@ -37,7 +37,7 @@ uint32_t allocate_channel(void)
 
 } // namespace
 
-TEST_CASE("ctaphid ping reassembly", "[ctaphid]")
+TEST_CASE("test_ctaphid_ping_reassembly", "[ctaphid]")
 {
     g_sent.clear();
     ctaphid_init();

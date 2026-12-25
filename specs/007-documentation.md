@@ -24,7 +24,7 @@ From [000-constitution.md](000-constitution.md):
 Expand beyond the stub to include, in skeleton-readme order as applicable:
 
 1. Title and one-paragraph description
-2. `## Highlights` — plain bullets (FIDO2/CTAP2 + U2F, RP2040, zero heap, CTAPHID, ClientPIN protocol 1, resident keys)
+2. `## Highlights` — plain bullets (FIDO2/CTAP2, RP2040, zero heap, CTAPHID, ClientPIN protocol 1, resident keys)
 3. `## Prerequisites` — Pico SDK, Arm GCC, CMake, optional libfido2 tools
 4. `## Installation` / build — `make build`, flash UF2
 5. `## Usage` — `fido2-token` / `fido2-cred` / `fido2-assert` pointers; link to `docs/` and `demos/`
@@ -43,7 +43,7 @@ Create at least:
 
 | File | Content |
 | --- | --- |
-| `docs/architecture.md` | Layer diagram prose: USB → CTAPHID → CTAP2/U2F → crypto/flash/board; memory and flash map |
+| `docs/architecture.md` | Layer diagram prose: USB → CTAPHID → CTAP2 → crypto/flash/board; memory and flash map; note that U2F/`CTAPHID_MSG` returns `0x6D00` |
 | `docs/building.md` | Pico SDK setup, `make` targets, VID/PID overrides |
 | `docs/ctap-support.md` | Tables of CTAPHID and CTAP2 commands supported and limits (`maxMsgSize`, retries, reset window) |
 | `docs/security-notes.md` | No SE/OTP caveats, self-attestation, BOOTSEL presence, flash region, heap ban |
