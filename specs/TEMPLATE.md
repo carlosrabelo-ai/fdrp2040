@@ -2,6 +2,7 @@
 
 - Status: `draft`
 - Depends on: `000`
+<!-- Add `- Kind: documentation` ONLY on final documentation specs; omit on code/test specs -->
 
 ## Goal
 
@@ -13,7 +14,7 @@ Rules inherited from [000-constitution.md](000-constitution.md) that this spec m
 
 ## Behavior
 
-The rules a caller can observe: public APIs, function signatures, structs/types, return values, errors, side effects, and exact error messages. Numbers, formulas, and semantics live in this file. This text does not point at another implementation.
+The rules a caller can observe: public APIs, function signatures, structs/types, interfaces, return values, errors, side effects, and exact error messages. Numbers, formulas, and semantics live in this file. This text does not point at another implementation.
 
 ## Acceptance
 
