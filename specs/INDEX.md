@@ -52,4 +52,4 @@ Gates:
 | 004 | `done` | 001, 002, 003 | [Flash KV, user presence, and crypto HAL](004-flash-kv-up-crypto.md) |
 | 005 | `done` | 001, 002, 003, 004 | [CTAP2 core credentials](005-ctap2-core.md) |
 | 006 | `done` | 001, 002, 003, 004, 005 | [ClientPIN, resident keys, and Reset](006-clientpin-rk-reset.md) |
-| 007 | `specified` | 001, 002, 003, 004, 005, 006 | [Documentation](007-documentation.md) |
+| 007 | `implementing` | 001, 002, 003, 004, 005, 006 | [Documentation](007-documentation.md) |
